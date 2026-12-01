@@ -1,0 +1,76 @@
+# REAL run, 2026-12-01: scrapy crawl firecrawl_scrape -a url=https://en.wikipedia.org/wiki/Me_at_the_zoo -s CRAWL_VIDEO_META=1 -s CRAWL_LLM=1
+# One Firecrawl scrape, then the yt-dlp stage reads the first public video address found in the page (metadata and caption text, no media), then the LLM stage (Groq, openai/gpt-oss-20b) tags and summarizes.
+# exit code 0
+2026-12-01 19:10:11 [scrapy.middleware] WARNING: Disabled scrapy.extensions.memusage.MemoryUsage: The MemoryUsage extension requires either the stdlib 'resource' module (not available on Windows) or the 'psutil' package. Install it with the 'memusage' extra (pip install scrapy[memusage]), or disable this extension by setting MEMUSAGE_ENABLED to False.
+2026-12-01 19:10:11 [scrapy.core.engine] INFO: Spider opened
+2026-12-01 19:10:21 [scrapy.core.engine] INFO: Closing spider (finished)
+{'crawl/adapter/credits_used': 1,
+ 'crawl/adapter/page_status': 200,
+ 'crawl/adapter/url': 'https://en.wikipedia.org/wiki/Me_at_the_zoo',
+ 'crawl/llm_ok': 1,
+ 'crawl/no_date': 1,
+ 'crawl/parsed': 1,
+ 'crawl/stored': 1,
+ 'crawl/video_read': 1,
+ 'finish_reason': 'finished',
+ 'finish_reason_error': False,
+ 'item_scraped_count': 1,
+2026-12-01 19:10:21 [scrapy.core.engine] INFO: Spider closed (finished)
+
+=== rows stored (SQLite)
+spider | source | url | title | tags | body_chars
+firecrawl_scrape | en.wikipedia.org | https://en.wikipedia.org/wiki/Me_at_the_zoo | Me at the zoo - Wikipedia | ["kind:page", "llm:first video", "llm:history", "llm:san diego zoo", "llm:youtube", "sentiment:neutral"] | 45052
+
+=== enrichments table
+video: {
+ "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+ "id": "jNQXAC9IVRw",
+ "title": "Me at the zoo",
+ "channel": "jawed",
+ "duration_seconds": 19,
+ "caption_language": "en",
+ "caption_kind": "manual",
+ "captions": "All right, so here we are, in front of the elephants the cool thing about these guys is that they have really... really really long trunks and that's cool (baaaaaaaaaaahhh!!) and that's pretty much all there is to say",
+ "captions_truncated": false
+}
+llm: {
+ "summary": "The mention describes the first YouTube video, \"Me at the zoo\", uploaded by co‑founder Jawed Karim in 2005, noting its historical significance and view count.",
+ "tags": [
+  "first video",
+  "history",
+  "san diego zoo",
+  "youtube"
+ ],
+ "sentiment": "neutral",
+ "model": "openai/gpt-oss-20b"
+}
+
+=== run summary file
+{
+  "spider": "firecrawl_scrape",
+  "url": "https://en.wikipedia.org/wiki/Me_at_the_zoo",
+  "run_id": "20261201T111011Z-c0ad6c",
+  "finish_reason": "finished",
+  "started": "2026-12-01T11:10:11Z",
+  "finished": "2026-12-01T11:10:21Z",
+  "seconds": 10.35,
+  "pages": 0,
+  "parsed": 1,
+  "stored": 1,
+  "duplicates": {
+    "in_run": 0,
+    "already_stored": 0,
+    "same_text": 0
+  },
+  "rejected": 0,
+  "rejected_reasons": {},
+  "layout_suspect_pages": 0,
+  "layout_fallback_pages": 0,
+  "retries": 0,
+  "retry_after_waits": 0,
+  "robots_forbidden": 0,
+  "http_errors": 0,
+  "topics_unavailable": 0,
+  "blocked": false,
+  "log_errors": 0
+}

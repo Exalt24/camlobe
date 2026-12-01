@@ -1,0 +1,39 @@
+# python tests/mutation_controls.py   (in crawl/, run in two chunks of 19 and 17 edits): each line is one deliberate edit to a temporary copy of the crawler and the first test that failed. Two of the 17 new edits survived the first time (a redundant caption check and an extra answer key that was trimmed instead of re-asked); the test and the code were changed and both were killed.
+utm-parameters-kept: killed by FAILED tests/test_text.py::test_canonical_url[HTTP://Example.COM:80/a/b/?utm_source=x&b=2&a=1#frag-http://example.com/a/b?a=1&b=2]
+fragment-kept: killed by FAILED tests/test_text.py::test_canonical_url[HTTP://Example.COM:80/a/b/?utm_source=x&b=2&a=1#frag-http://example.com/a/b?a=1&b=2]
+markup-comparison-eats-text: killed by FAILED tests/test_text.py::test_clean_text_keeps_a_plain_less_than_sign_in_text
+stored-key-not-checked: killed by FAILED tests/test_pipelines.py::test_a_repeat_inside_a_run_and_across_runs_is_dropped_and_stored_once
+run-repeat-not-checked: killed by FAILED tests/test_pipelines.py::test_a_repeat_inside_a_run_and_across_runs_is_dropped_and_stored_once
+same-text-not-checked: killed by FAILED tests/test_pipelines.py::test_the_same_text_under_another_address_is_dropped_but_a_short_body_is_not_hashed
+missing-title-accepted: killed by FAILED tests/test_pipelines.py::test_clean_rejects_a_mention_with_no_title_and_counts_the_reason
+tag-matches-inside-words: killed by FAILED tests/test_pipelines.py::test_tag_uses_whole_words_only - AssertionErr...
+date-left-unparsed: killed by FAILED tests/test_pipelines.py::test_clean_normalises_text_date_rating_and_counts_an_unreadable_date
+empty-run-called-healthy: killed by FAILED tests/test_health.py::test_a_run_that_parsed_nothing_is_empty - ZeroDi...
+stale-run-called-healthy: killed by FAILED tests/test_health.py::test_a_summary_older_than_the_window_is_stale - ...
+alert-line-not-written: killed by FAILED tests/test_health.py::test_main_exits_one_and_appends_an_alert_line_when_a_run_yielded_nothing
+robots-ignored: killed by FAILED tests/test_schedule.py::test_politeness_defaults_are_on - AssertionErr...
+no-request-delay: killed by FAILED tests/test_schedule.py::test_politeness_defaults_are_on - AssertionErr...
+retry-after-ignored: killed by FAILED tests/test_spiders.py::test_a_429_with_retry_after_waits_that_long_before_the_retry
+block-not-stopping-the-run: killed by FAILED tests/test_spiders.py::test_a_block_ends_the_run_and_is_not_tried_again
+layout-change-not-counted: killed by FAILED tests/test_spiders.py::test_forum_redesign_matches_no_layout_and_is_reported
+next-page-not-followed: killed by FAILED tests/test_spiders.py::test_news_feed_follows_the_next_link_cleans_dedupes_and_tags
+reddit-without-credentials-runs: killed by FAILED tests/test_spiders.py::test_reddit_listing_without_credentials_stops_before_any_request
+apify-spend-cap-not-sent: killed by FAILED tests/test_adapters.py::test_apify_runs_an_actor_with_its_caps_and_maps_the_dataset_items
+apify-failed-run-read-anyway: killed by FAILED tests/test_adapters.py::test_apify_a_failed_run_is_a_failure_and_no_item_is_read
+apify-refusal-called-a-failure: killed by FAILED tests/test_adapters.py::test_apify_a_wrong_token_is_a_refusal_asked_once
+adapter-refusal-does-not-end-the-run: killed by FAILED tests/test_adapters.py::test_apify_spider_without_a_token_stops_before_any_request
+firecrawl-spent-plan-retried: killed by FAILED tests/test_adapters.py::test_firecrawl_402_is_a_refusal_asked_once - p...
+firecrawl-dead-page-stored: killed by FAILED tests/test_adapters.py::test_firecrawl_a_page_that_itself_answered_404_is_not_a_mention
+video-media-downloaded: killed by ERROR: unable to download video data: HTTP Error 404: Not Found
+video-lookalike-host-matched: killed by FAILED tests/test_enrich.py::test_find_video_url[item_fields3-None] - Asserti...
+video-bot-check-keeps-trying: killed by FAILED tests/test_enrich.py::test_video_stage_stops_reading_for_the_run_after_a_bot_check
+caption-repeats-kept: killed by FAILED tests/test_enrich.py::test_vtt_to_text_drops_timings_markup_and_the_repeats_of_rolling_captions
+llm-extra-key-accepted: killed by FAILED tests/test_enrich.py::test_llm_stage_does_not_keep_a_field_a_model_added_after_reading_an_instruction_in_the_mention
+llm-sentiment-not-checked: killed by FAILED tests/test_enrich.py::test_llm_stage_rejects_a_wrong_sentiment_word_then_accepts_the_corrected_answer
+llm-budget-ignored: killed by FAILED tests/test_enrich.py::test_llm_stage_never_makes_more_calls_than_max_calls
+llm-refused-key-tried-again: killed by FAILED tests/test_enrich.py::test_llm_stage_a_refused_key_stops_every_later_call_in_the_run
+llm-bad-answer-kept: killed by FAILED tests/test_enrich.py::test_llm_stage_drops_an_answer_that_is_still_bad_after_one_re_ask_and_keeps_the_mention
+llm-stage-before-dedupe: killed by FAILED tests/test_enrich.py::test_whole_run_enriches_new_mentions_stores_the_details_apart_and_spends_nothing_on_a_second_pass
+enrichment-not-stored: killed by FAILED tests/test_pipelines.py::test_store_keeps_video_and_llm_details_apart_from_the_row_and_the_export_keeps_them_in_the_json_lines
+
+36 killed, 0 survived, of 36 run

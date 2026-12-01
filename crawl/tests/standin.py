@@ -1,3 +1,4 @@
+# LIFESPAN: permanent
 """A local stand-in for the public sources, written from the shape of the real pages and feeds.
 
 Run by hand with `python -m tests.standin --port 8765`, or started inside a test. It keeps a log of every request
@@ -12,6 +13,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
+
+from .standin_services import Services
 
 ROBOTS = "User-agent: *\nDisallow: /private/\nDisallow: /forum/t/9\n"
 
@@ -143,6 +146,10 @@ class State:
         self.lock = threading.Lock()
         self.token_requests = []
         self.broken_topics = set()
+        self.apify_runs = {}
+        self.firecrawl_requests = []
+        self.llm_requests = []
+        self.llm_limit_once = False
 
     def hit(self, key):
         with self.lock:
@@ -150,7 +157,7 @@ class State:
             return self.counts[key]
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(Services, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, *a):
@@ -235,6 +242,8 @@ class Handler(BaseHTTPRequestHandler):
             nxt = chunk[-1]["name"] if start + 2 < len(REDDIT_POSTS) else None
             body = {"kind": "Listing", "data": {"after": nxt, "children": [{"kind": "t3", "data": p} for p in chunk]}}
             return self.send(200, json.dumps(body), "application/json", {"X-Ratelimit-Remaining": "98", "X-Ratelimit-Reset": "300"})
+        if self.serve(method, path, q, form, self.headers):
+            return None
         return self.send(404, "not found")
 
 

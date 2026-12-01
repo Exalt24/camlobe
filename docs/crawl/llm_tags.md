@@ -1,0 +1,15 @@
+# Tags and a summary (LLM)
+
+An optional pipeline stage, `CRAWL_LLM=1` with `CRAWL_LLM_API_KEY` set. For each new mention it asks a language model for a summary, topic tags and a sentiment, as strict JSON. Back to [the crawler](../crawl.md).
+
+**How it works.** The stage runs after the dedupe and video stages, so a mention already stored makes no call and the video's caption text is part of what the model reads. It posts to any OpenAI compatible chat endpoint (`CRAWL_LLM_BASE_URL`, `CRAWL_LLM_MODEL`; the defaults are Groq's free tier and `openai/gpt-oss-20b`) with temperature 0 and JSON mode. The mention goes between `MENTION START` and `MENTION END` markers and the system message says to treat it as data. The answer must be exactly an object with `summary` (1 to 300 characters), `tags` (1 to 5 lowercase tags of at most 30 characters) and `sentiment` (`positive`, `neutral` or `negative`). Nothing is repaired: prose around the JSON, a code fence, an extra key or another sentiment word is a miss. A miss gets one re-ask that names what was wrong, and an answer that is still wrong is dropped and counted (`crawl/llm_bad_answer`) while the mention is kept without it. Good tags are also added to the mention's tags as `llm:<tag>` and `sentiment:<word>`; the full answer goes to the `llm` key of the JSON lines and the `enrichments` table.
+
+**Limits.** At most 100 calls a run (`CRAWL_LLM_MAX_CALLS`), re-asks included, and at most 4,000 characters of body and 4,000 of captions per call. A 401 or 403 stops the stage for the run, a 429 is held once for `Retry-After`, and an unreachable endpoint is counted and skipped. Without a key the stage is left out and the run says so.
+
+**Cost.** Groq's free tier costs nothing within its rate limits. Another provider, or a larger volume, would be a paid API and a cost to agree before switching the endpoint.
+
+**Prompt injection.** Text on a public page can try to instruct the model. The marker wording lowers the chance, and the strict schema limits what an injected instruction can do to a summary, tags and one of three sentiment words; it does not stop a model from being talked into a misleading summary.
+
+**Tested on.** Real calls on 2026-12-01 to Groq with `openai/gpt-oss-20b`: three made-up mentions, one of them carrying an instruction in its text, all three answered in schema on the first ask ([output](../test-runs/2026-12-01-groq-real-call.txt)), and one real Wikipedia page inside the [whole chain](../test-runs/2026-12-01-enriched-real-run.txt). The tests use a stand-in chat endpoint that can ramble, wrap JSON in prose, use a wrong sentiment word, add a key after reading an instruction, refuse the key or answer 429, and a seeded simulation of 25 random runs checks that no mention is lost, the call budget holds and every stored answer passes the check.
+
+**Not tested on.** A real model that needed the re-ask: the first real answers were all valid, so the re-ask and the drop are tested on the stand-in only. Another provider or model, a real rate limit, mentions in other languages, and whether the tags are good ones (they are the model's words and are not mapped to a fixed list).

@@ -1,3 +1,4 @@
+# LIFESPAN: permanent
 """Clean, tag, dedupe, then store and export. Each stage is its own class so a test can run it alone."""
 import csv
 import json
@@ -147,6 +148,9 @@ class StorePipeline:
             self.stats.inc_value("crawl/duplicate_stored")
             raise DropItem("already stored")
         self.stats.inc_value("crawl/stored")
+        for kind in ("video", "llm"):
+            if item.get(kind):
+                self.store.insert_enrichment(item["key"], kind, item[kind])
         return item
 
 
@@ -174,7 +178,8 @@ class ExportPipeline:
 
     def process_item(self, item, spider=None):
         row = {f: item.get(f) for f in EXPORT_FIELDS}
-        self.json_file.write(json.dumps(row, ensure_ascii=False) + "\n")
+        extra = {k: item[k] for k in ("video", "llm") if item.get(k)}  # only in the JSON lines: the CSV keeps its columns
+        self.json_file.write(json.dumps({**row, **extra}, ensure_ascii=False) + "\n")
         self.json_file.flush()
         self.writer.writerow({**row, "tags": "|".join(row["tags"] or [])})
         self.csv_file.flush()

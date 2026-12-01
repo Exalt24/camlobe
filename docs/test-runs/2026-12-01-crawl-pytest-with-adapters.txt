@@ -1,0 +1,19 @@
+# python -m pytest tests -v   (in crawl/, Python 3.13, Scrapy 2.20, apify-client 3.5.1, yt-dlp 2026.11.23, Postgres 17 on localhost:5434, CRAWL_REQUIRE_PG=1)
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Projects\Professional\Projects\Apps\camlobe\crawl
+configfile: pytest.ini
+plugins: anyio-4.16.0, hypothesis-6.170.27, platformdirs-4.14.9
+collected 207 items
+
+tests\test_adapters.py .......................                           [ 11%]
+tests\test_enrich.py ................................................... [ 35%]
+...........................                                              [ 48%]
+tests\test_health.py .............                                       [ 55%]
+tests\test_pipelines.py ....................................             [ 72%]
+tests\test_postgres.py ....                                              [ 74%]
+tests\test_schedule.py .......                                           [ 77%]
+tests\test_spiders.py ....................                               [ 87%]
+tests\test_text.py ..........................                            [100%]
+
+======================= 207 passed in 109.43s (0:01:49) =======================

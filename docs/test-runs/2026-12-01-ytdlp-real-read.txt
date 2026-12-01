@@ -1,0 +1,13 @@
+# REAL read, 2026-12-01: publicsources.enrich.read_video('https://www.youtube.com/watch?v=jNQXAC9IVRw') with yt-dlp, skip_download, English captions only.
+# The video is the first one ever uploaded to YouTube (19 s). No media file was written: yt-dlp wrote only the caption file into a temporary folder that is deleted afterwards.
+{
+ "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+ "id": "jNQXAC9IVRw",
+ "title": "Me at the zoo",
+ "channel": "jawed",
+ "duration_seconds": 19,
+ "caption_language": "en",
+ "caption_kind": "manual",
+ "captions": "All right, so here we are, in front of the elephants the cool thing about these guys is that they have really... really really long trunks and that's cool (baaaaaaaaaaahhh!!) and that's pretty much all there is to say",
+ "captions_truncated": false
+}

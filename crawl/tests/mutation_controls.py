@@ -1,3 +1,4 @@
+# LIFESPAN: permanent
 """Breaks the crawler on purpose, one edit at a time, in a temporary copy, and checks that the tests turn red.
 
 python tests/mutation_controls.py            # all mutations
@@ -36,6 +37,23 @@ MUTATIONS = {
     "layout-change-not-counted": ("publicsources/spiders/base.py", 'self.crawler.stats.inc_value("crawl/layout_suspect")', "pass", "tests/test_spiders.py -k layout"),
     "next-page-not-followed": ("publicsources/spiders/news_rss.py", "if next_page and self.may_follow():", "if False:", "tests/test_spiders.py -k news_feed"),
     "reddit-without-credentials-runs": ("publicsources/spiders/reddit_listing.py", 'if not (client_id and secret and agent and "(by /u/" in agent):', "if False:", "tests/test_spiders.py -k reddit"),
+    "apify-spend-cap-not-sent": ("publicsources/adapters/apify.py", "max_total_charge_usd=self.max_total_charge_usd,", "max_total_charge_usd=None,", "tests/test_adapters.py -k apify"),
+    "apify-failed-run-read-anyway": ("publicsources/adapters/apify.py", 'if status != "SUCCEEDED":', "if False:", "tests/test_adapters.py -k apify"),
+    "apify-refusal-called-a-failure": ("publicsources/adapters/apify.py", "if status in (401, 402, 403, 404):", "if status in (404,):", "tests/test_adapters.py -k apify"),
+    "adapter-refusal-does-not-end-the-run": ("publicsources/spiders/adapters.py", 'raise CloseSpider("adapter_refused")', "return", "tests/test_adapters.py -k spider"),
+    "firecrawl-spent-plan-retried": ("publicsources/adapters/firecrawl.py", "if resp.status_code in (401, 402, 403):", "if resp.status_code in (401, 403):", "tests/test_adapters.py -k firecrawl"),
+    "firecrawl-dead-page-stored": ("publicsources/adapters/firecrawl.py", "if isinstance(page_status, int) and page_status >= 400:", "if False:", "tests/test_adapters.py -k firecrawl"),
+    "video-media-downloaded": ("publicsources/enrich.py", '"skip_download": True,', '"skip_download": False,', "tests/test_enrich.py -k read_video"),
+    "video-lookalike-host-matched": ("publicsources/enrich.py", 'if any(host == h or host.endswith("." + h) for h in hosts):', "if any(h in host for h in hosts):", "tests/test_enrich.py -k find_video_url"),
+    "video-bot-check-keeps-trying": ("publicsources/enrich.py", "self.stopped = True  # a bot check is a refusal", "pass  # a bot check is a refusal", "tests/test_enrich.py -k video_stage"),
+    "caption-repeats-kept": ("publicsources/enrich.py", "if lines and line.startswith(lines[-1]):", "if False:", "tests/test_enrich.py -k captions"),
+    "llm-extra-key-accepted": ("publicsources/enrich.py", 'if set(data) != {"summary", "tags", "sentiment"}:', "if False:", "tests/test_enrich.py -k llm"),
+    "llm-sentiment-not-checked": ("publicsources/enrich.py", 'if data["sentiment"] not in SENTIMENTS:', "if False:", "tests/test_enrich.py -k llm"),
+    "llm-budget-ignored": ("publicsources/enrich.py", "if self.stopped or self.calls >= self.max_calls:", "if self.stopped:", "tests/test_enrich.py -k llm"),
+    "llm-refused-key-tried-again": ("publicsources/enrich.py", "self.stopped = True  # a refused key stays refused for the whole run", "pass", "tests/test_enrich.py -k llm"),
+    "llm-bad-answer-kept": ("publicsources/enrich.py", 'self.stats.inc_value("crawl/llm_bad_answer")', 'self.stats.inc_value("crawl/llm_bad_answer"); item["llm"] = {"summary": str(raw)}', "tests/test_enrich.py -k llm"),
+    "llm-stage-before-dedupe": ("publicsources/settings.py", '"publicsources.enrich.LlmPipeline": 360,', '"publicsources.enrich.LlmPipeline": 250,', "tests/test_enrich.py -k whole_run_enriches"),
+    "enrichment-not-stored": ("publicsources/pipelines.py", 'self.store.insert_enrichment(item["key"], kind, item[kind])', "pass", "tests/test_pipelines.py -k details"),
 }
 
 

@@ -1,3 +1,4 @@
+# LIFESPAN: permanent
 import scrapy
 
 
@@ -17,3 +18,5 @@ class Mention(scrapy.Item):
     key = scrapy.Field()
     content_hash = scrapy.Field()
     run_id = scrapy.Field()
+    video = scrapy.Field()       # yt-dlp details of a linked public video, when the video stage is on
+    llm = scrapy.Field()         # summary, tags and sentiment from the LLM stage, when it is on

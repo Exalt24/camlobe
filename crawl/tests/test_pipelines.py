@@ -1,3 +1,4 @@
+# LIFESPAN: permanent
 import csv
 import json
 import random
@@ -225,3 +226,28 @@ def test_pipeline_world_stores_one_row_per_text_group_over_many_runs(tmp_path, s
                             source=text.canonical_url(p["url"]).split("/")[2]))
     assert (stats.get_value("crawl/stored") or 0) == 0
     assert SqliteStore(str(tmp_path / "m.sqlite3")).count() == len(rows)
+
+
+def test_store_keeps_video_and_llm_details_apart_from_the_row_and_the_export_keeps_them_in_the_json_lines(tmp_path):
+    stats, clean, tag, dedupe, store, export = chain(tmp_path)
+    item = mention(video={"title": "A video", "captions": "words"}, llm={"summary": "s", "tags": ["a"], "sentiment": "neutral"})
+    assert push((clean, tag, dedupe, store, export), item)
+    check = SqliteStore(str(tmp_path / "m.sqlite3"))
+    key = item["key"]
+    assert check.enrichments(key) == {"video": {"title": "A video", "captions": "words"}, "llm": {"summary": "s", "tags": ["a"], "sentiment": "neutral"}}
+    check.insert_enrichment(key, "llm", {"summary": "a later answer does not replace the first"})
+    assert check.enrichments(key)["llm"]["summary"] == "s"
+    export.close_spider()
+    line = json.loads((tmp_path / "out" / "mentions.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert line["video"]["title"] == "A video" and line["llm"]["sentiment"] == "neutral"
+    header = (tmp_path / "out" / "mentions.csv").read_text(encoding="utf-8").splitlines()[0]
+    assert "video" not in header and "llm" not in header
+
+
+def test_a_mention_without_details_writes_no_enrichment_row_and_no_extra_json_keys(tmp_path):
+    stats, clean, tag, dedupe, store, export = chain(tmp_path)
+    item = mention()
+    assert push((clean, tag, dedupe, store, export), item)
+    assert SqliteStore(str(tmp_path / "m.sqlite3")).enrichments(item["key"]) == {}
+    export.close_spider()
+    assert "video" not in (tmp_path / "out" / "mentions.jsonl").read_text(encoding="utf-8")

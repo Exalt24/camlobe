@@ -1,7 +1,9 @@
+# LIFESPAN: permanent
 """One table of mentions, in Postgres when CRAWL_DATABASE_URL is a postgresql:// address and in a SQLite file otherwise."""
 import json
 import os
 import sqlite3
+from datetime import datetime, timezone
 
 COLUMNS = (
     "key", "content_hash", "source", "spider", "kind", "url", "title", "body",
@@ -26,6 +28,13 @@ CREATE TABLE IF NOT EXISTS mentions (
     run_id TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS mentions_content_hash ON mentions (content_hash);
+CREATE TABLE IF NOT EXISTS enrichments (
+    key TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    data TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (key, kind)
+);
 """
 
 POSTGRES_SCHEMA = """
@@ -47,6 +56,13 @@ CREATE TABLE IF NOT EXISTS mentions (
 );
 CREATE INDEX IF NOT EXISTS mentions_content_hash ON mentions (content_hash);
 CREATE INDEX IF NOT EXISTS mentions_tags ON mentions USING gin (tags);
+CREATE TABLE IF NOT EXISTS enrichments (
+    key text NOT NULL,
+    kind text NOT NULL,
+    data jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (key, kind)
+);
 """
 
 
@@ -85,6 +101,16 @@ class SqliteStore:
         )
         return cur.rowcount == 1
 
+    def insert_enrichment(self, key, kind, data):
+        """The video or LLM details of one mention, kept apart from the mention row so an older table needs no migration."""
+        self.conn.execute(
+            "INSERT INTO enrichments (key, kind, data, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (key, kind) DO NOTHING",
+            (key, kind, json.dumps(data, ensure_ascii=False), datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")),
+        )
+
+    def enrichments(self, key):
+        return {k: json.loads(d) for k, d in self.conn.execute("SELECT kind, data FROM enrichments WHERE key = ?", (key,))}
+
     def count(self):
         return self.conn.execute("SELECT count(*) FROM mentions").fetchone()[0]
 
@@ -112,6 +138,17 @@ class PostgresStore:
             values,
         )
         return cur.rowcount == 1
+
+    def insert_enrichment(self, key, kind, data):
+        from psycopg.types.json import Jsonb
+
+        self.conn.execute(
+            "INSERT INTO enrichments (key, kind, data) VALUES (%s, %s, %s) ON CONFLICT (key, kind) DO NOTHING",
+            (key, kind, Jsonb(data)),
+        )
+
+    def enrichments(self, key):
+        return {k: d for k, d in self.conn.execute("SELECT kind, data FROM enrichments WHERE key = %s", (key,))}
 
     def count(self):
         return self.conn.execute("SELECT count(*) FROM mentions").fetchone()[0]

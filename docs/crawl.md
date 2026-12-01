@@ -1,8 +1,8 @@
 # Public source crawler (Scrapy)
 
-`crawl/` is a Scrapy project beside the Django app. It reads public news feeds, a public forum, a review listing and, through its official API, a subreddit. It cleans, tags and dedupes what it reads, writes JSON lines, CSV and Postgres, runs on a schedule and says when a run went wrong. It shares no code with the catalog pipeline; it sits here because it solves the same kind of problem (a source that changes shape, a run that must be safe to repeat).
+`crawl/` is a Scrapy project beside the Django app. It reads public news feeds, a public forum, a review listing and, through its official API, a subreddit, and it can hand a page to Apify or Firecrawl instead. It cleans, tags and dedupes what it reads, can add video details and an LLM summary to what is new, writes JSON lines, CSV and Postgres, runs on a schedule and says when a run went wrong. It shares no code with the catalog pipeline; it sits here because it solves the same kind of problem (a source that changes shape, a run that must be safe to repeat).
 
-Public pages only. robots.txt is read first and obeyed, the crawler names itself in its user agent, and a block or a challenge ends the run with nothing done to get past it. A site's terms are the reader's to check. Everything below ran against a local stand-in server written from the real page shapes, never against a live site (see [what ran](#what-ran-and-what-did-not)).
+Public pages only. robots.txt is read first and obeyed, the crawler names itself in its user agent, and a block or a challenge ends the run with nothing done to get past it. A site's terms are the reader's to check. The feed, forum, review and Reddit spiders ran against a local stand-in server written from the real page shapes, never against a live site. The Apify and Firecrawl adapters and the video and LLM stages ran once each for real on free plans, and their tests use stand-ins built from what those runs returned (see [what ran](#what-ran-and-what-did-not)).
 
 ## Spiders
 
@@ -12,6 +12,8 @@ Public pages only. robots.txt is read first and obeyed, the crawler names itself
 | `forum_threads` | a phpBB-style topic list, then each topic's first post | [notes](crawl/forum_threads.md) |
 | `reviews` | a review listing with schema.org microdata | [notes](crawl/reviews.md) |
 | `reddit_listing` | one subreddit's new posts through Reddit's official OAuth API | [notes](crawl/reddit_listing.md) |
+| `apify_actor` | the dataset of one public Apify actor, run through the Apify API v2 client on the free plan | [notes](crawl/apify_actor.md) |
+| `firecrawl_scrape` | one page as markdown through Firecrawl's v2 scrape endpoint on the free plan | [notes](crawl/firecrawl_scrape.md) |
 
 ## Pipeline
 
@@ -20,7 +22,9 @@ flowchart LR
   S[Spider] -->|Mention| C[Clean]
   C --> T[Tag]
   T --> D[Dedupe]
-  D --> P[(Postgres or SQLite)]
+  D --> V[Video details, optional]
+  V --> L[LLM tags, optional]
+  L --> P[(Postgres or SQLite)]
   P --> E[JSON lines and CSV]
   S --> R[Run summary file]
   R --> H[Health check]
@@ -32,8 +36,10 @@ flowchart LR
 | Clean | plain text from HTML, one canonical address (lower case host, no fragment, no `utm_*` or click ids, sorted query), dates to UTC ISO 8601, rating to a number. No title or no address and no id: dropped with a counted reason |
 | Tag | whole word topic tags from `publicsources/tags.json`, a `kind:` tag, and `rating:low` or `rating:high` |
 | Dedupe | key = hash of source and canonical address. A repeat in the run, a row stored by an earlier run, or the same words (author, title, body of 40 characters or more) under another address are each dropped and counted separately |
-| Store | `INSERT ... ON CONFLICT (key) DO NOTHING` into `mentions`, so two runs racing still store one row |
-| Export | appends the new mentions to `data/mentions.jsonl` and `data/mentions.csv`, flushed per item |
+| Video details | optional (`CRAWL_VIDEO_META=1`). For a new mention that links a public video, title, channel, duration and caption text from yt-dlp, no media downloaded. [notes](crawl/video_details.md) |
+| LLM tags | optional (`CRAWL_LLM=1`). For a new mention, a summary, up to five tags and a sentiment as strict JSON, one re-ask, a bad answer dropped. [notes](crawl/llm_tags.md) |
+| Store | `INSERT ... ON CONFLICT (key) DO NOTHING` into `mentions`, so two runs racing still store one row. Video and LLM details go to the `enrichments` table (key and kind, `jsonb` in Postgres) |
+| Export | appends the new mentions to `data/mentions.jsonl` and `data/mentions.csv`, flushed per item. The video and LLM details are in the JSON lines only, the CSV keeps its columns |
 
 ## Run it
 
@@ -85,6 +91,7 @@ Every run writes `data/runs/<spider>-<time>.json` (pages, rows parsed, stored, d
 | Postgres 17 in Docker on Windows 11 and a SQLite file | a larger table, several runs at once |
 | the cron line and the systemd units read by tests | a cron daemon or systemd loading them |
 | Scrapy 2.20 on Python 3.13 | other Scrapy versions |
+| real Apify actor runs, Firecrawl scrapes, yt-dlp reads of a YouTube video and Groq calls, each kind saved ([Apify](test-runs/2026-12-01-apify-real-run.txt), [Firecrawl](test-runs/2026-12-01-firecrawl-real-run.txt), [yt-dlp](test-runs/2026-12-01-ytdlp-real-read.txt), [Groq](test-runs/2026-12-01-groq-real-call.txt), [all three stages in one run](test-runs/2026-12-01-enriched-real-run.txt)) | other actors, a paid plan, a real bot check from YouTube, a real model that needs the re-ask |
 
 ## What was hard in the crawler
 

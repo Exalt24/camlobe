@@ -1,0 +1,13 @@
+# apify_actor
+
+Runs one public Apify actor and stores its dataset items as mentions: `scrapy crawl apify_actor -a url=<owner/actor> -a run_input='<the actor's input as JSON>' [-a max_items=N]`. Back to [the crawler](../crawl.md).
+
+**How it works.** The adapter ([`adapters/apify.py`](../../crawl/publicsources/adapters/apify.py)) calls the actor through the Apify API v2 client (`apify-client` 3.x), waits for the run, reads the run's default dataset and maps each item to a mention. The token is `APIFY_TOKEN`. One run is capped three ways: `max_items` (default 20), a run timeout (`timeout_secs`, 300) and a spend limit (`max_charge_usd`, 0.50). Which item key fills which mention field is a list per field in `DEFAULT_MAPPING`, first key that holds something wins, and `-a mapping='{"title": ["myKey"]}'` replaces it for an actor with other names. A nested value is left out instead of stored as text. An item with no title is rejected by the clean stage with a counted reason, like any other source.
+
+**Free plan.** The account used here is on the free plan (a monthly usage credit of $5, no card). The saved run cost $0.004. An actor that must be rented, a bad token or a spent credit comes back as 401, 402, 403 or 404 and ends the run as `adapter_refused` without a retry; a run that ends `FAILED` or `TIMED-OUT` ends it as `adapter_failed`. Both show in the health check as `FAILED`. A paid actor or a larger crawl would need a paid plan, and that is a cost to agree before running it.
+
+**Source and dedupe.** A mention's source is the host of the item's own address, not `apify.com`, so a page read by this adapter and by a spider is the same mention and is stored once.
+
+**Tested on.** A real run on 2026-12-01: `apify/website-content-crawler` on three pages of quotes.toscrape.com, a practice site made for scrapers, three items stored, $0.004 ([output](../test-runs/2026-12-01-apify-real-run.txt)). The tests use a stand-in for the Apify API whose run object and dataset items are the shapes recorded from that run ([`tests/fixtures`](../../crawl/tests/fixtures)): caps sent in the request, a failed run, a wrong token, a rented actor, an item limit, a second pass that stores nothing.
+
+**Not tested on.** Any other actor. The default mapping is a guess from the key names of this one actor and a few common ones. Datasets of more than one page of items, a run that exceeds the timeout, webhooks, a rented actor on a real account (the 403 is the stand-in's), and the plan's credit running out on a real run were not tried. Whether a given actor may be used on a given site is the account holder's to check against the site's terms and the actor's own page.

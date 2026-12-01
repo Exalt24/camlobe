@@ -1,3 +1,4 @@
+# LIFESPAN: permanent
 """The Postgres sink, against a real Postgres. Set CRAWL_TEST_PG to an admin address (the compose one is
 postgresql://camlobe:camlobe@localhost:5434/camlobe). Without it these tests skip, unless CRAWL_REQUIRE_PG=1, which fails them instead (CI sets it)."""
 import os
@@ -51,3 +52,34 @@ def test_the_primary_key_refuses_a_second_row_for_one_key(pg_dsn):
     assert store.insert(row) is True
     assert store.insert(row) is False
     assert store.count() == 1
+
+
+def test_enrichments_are_stored_apart_as_jsonb_once_per_key_and_kind(pg_dsn):
+    store = PostgresStore(pg_dsn)
+    store.insert_enrichment("k1", "llm", {"summary": "s", "tags": ["a"], "sentiment": "neutral"})
+    store.insert_enrichment("k1", "llm", {"summary": "second answer is ignored"})
+    store.insert_enrichment("k1", "video", {"title": "v", "duration_seconds": 19})
+    got = store.enrichments("k1")
+    assert got["llm"]["summary"] == "s" and got["video"]["duration_seconds"] == 19 and len(got) == 2
+    assert store.conn.execute("SELECT pg_typeof(data)::text FROM enrichments LIMIT 1").fetchone()[0] == "jsonb"
+
+
+def test_spider_run_with_the_stages_on_writes_enrichment_rows_to_postgres(standin, crawl, pg_dsn):
+    import json
+    from tests.standin_services import APIFY_TOKEN, LLM_KEY
+
+    video_url = f"{standin.base}/video/abc123"
+    items = [{"url": "https://reviews.example.com/p/9", "metadata": {"title": "Acme price problem"}, "text": f"The price went up. {video_url}"}]
+    args = [f"api_base={standin.base}/apify", "run_input=" + json.dumps({"startUrls": [], "extraItems": items})]
+    settings = ["CRAWL_VIDEO_META=1", "CRAWL_VIDEO_HOSTS=127.0.0.1", "CRAWL_VIDEO_EXTRA_EXTRACTORS=tests.standin_video.StandInIE",
+                "CRAWL_LLM=1", f"CRAWL_LLM_BASE_URL={standin.base}/llm/v1", "CRAWL_LLM_MODEL=test-model"]
+    pg = crawl.run("apify_actor", "apify/website-content-crawler", args=args, settings=settings, db_url=pg_dsn,
+                   env={"APIFY_TOKEN": APIFY_TOKEN, "CRAWL_LLM_API_KEY": LLM_KEY})
+    assert pg.code == 0, pg.log
+    import psycopg
+
+    with psycopg.connect(pg_dsn) as conn:
+        kinds = sorted(k for (k,) in conn.execute("SELECT kind FROM enrichments"))
+        assert kinds.count("llm") == 4 and kinds.count("video") == 1
+        title = conn.execute("SELECT data->>'title' FROM enrichments WHERE kind = 'video'").fetchone()[0]
+        assert title == "Acme pricing review abc123"

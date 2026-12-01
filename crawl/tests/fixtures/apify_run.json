@@ -1,0 +1,122 @@
+{
+ "id": "k4WtIG8znL6feIzcM",
+ "actId": "aYG0l9s7dbB7j3gbS",
+ "userId": "userIdStandIn0000",
+ "actorTaskId": null,
+ "startedAt": "2026-12-01T10:51:35.966000Z",
+ "finishedAt": "2026-12-01T10:51:44.268000Z",
+ "status": "SUCCEEDED",
+ "statusMessage": "Finished! Total 3 requests: 3 succeeded, 0 failed.",
+ "isStatusMessageTerminal": true,
+ "meta": {
+  "origin": "API",
+  "clientIp": null,
+  "userAgent": "ApifyClient/3.5.1 (stand-in)",
+  "scheduleId": null,
+  "scheduledAt": null,
+  "actorRunId": null,
+  "webhookDispatchId": null,
+  "scheduledAct2Id": null,
+  "scheduledActorTaskId": null
+ },
+ "pricingInfo": null,
+ "stats": {
+  "inputBodyLen": 1463,
+  "migrationCount": 0,
+  "rebootCount": 0,
+  "restartCount": 0,
+  "resurrectCount": 0,
+  "memAvgBytes": 387008152.42748094,
+  "memMaxBytes": 553414656,
+  "memCurrentBytes": 0,
+  "cpuAvgUsage": 53.24209664481485,
+  "cpuMaxUsage": 238.6688242730721,
+  "cpuCurrentUsage": 0.0,
+  "netRxBytes": 108107,
+  "netTxBytes": 54587,
+  "durationMillis": 8081,
+  "runTimeSecs": 8.081,
+  "metamorph": 0,
+  "computeUnits": 0.017957777777777777
+ },
+ "chargedEventCounts": null,
+ "accountedChargedEventCounts": null,
+ "eventUsage": null,
+ "externalChargedTotalUsd": null,
+ "standby": null,
+ "integrationTracking": null,
+ "createdByOrganizationMemberUserId": null,
+ "consoleUrl": "https://console.apify.com/view/runs/k4WtIG8znL6feIzcM",
+ "output": {
+  "crawlResults": "https://api.apify.com/v2/datasets/x70Ki1ROGlyEvCDN1/items",
+  "screenshots": "https://api.apify.com/v2/key-value-stores/B3TMv6NcMC0wqlLZL/keys?collection=screenshots",
+  "downloadedFiles": "https://api.apify.com/v2/key-value-stores/B3TMv6NcMC0wqlLZL/keys?collection=downloaded-files",
+  "htmlSnapshots": "https://api.apify.com/v2/key-value-stores/B3TMv6NcMC0wqlLZL/keys?collection=html-snapshots",
+  "crawlErrors": "https://api.apify.com/v2/datasets/ia6iiWJ18dWQdG8a4/items"
+ },
+ "options": {
+  "build": "version-0",
+  "timeoutSecs": 240,
+  "memoryMbytes": 8192,
+  "diskMbytes": 16384,
+  "restartOnError": true,
+  "maxItems": null,
+  "maxTotalChargeUsd": 0.3,
+  "isMaxTotalChargeUsdSetByUser": true
+ },
+ "buildId": "ZzSy8bDSvL9Hn4DbW",
+ "exitCode": 0,
+ "generalAccess": "FOLLOW_USER_SETTING",
+ "defaultKeyValueStoreId": "B3TMv6NcMC0wqlLZL",
+ "defaultDatasetId": "x70Ki1ROGlyEvCDN1",
+ "defaultRequestQueueId": "IJG0vSdAgwQFx24VL",
+ "storageIds": {
+  "datasets": {
+   "default": "x70Ki1ROGlyEvCDN1",
+   "errors": "ia6iiWJ18dWQdG8a4"
+  },
+  "keyValueStores": {
+   "default": "B3TMv6NcMC0wqlLZL"
+  },
+  "requestQueues": {
+   "default": "IJG0vSdAgwQFx24VL"
+  }
+ },
+ "buildNumber": "0.3.110",
+ "containerUrl": "https://igowsmb0qwih.runs.apify.net/",
+ "isContainerServerReady": null,
+ "gitBranchName": null,
+ "usage": {
+  "ACTOR_COMPUTE_UNITS": 0.017957777777777777,
+  "DATASET_READS": 0,
+  "DATASET_WRITES": 0,
+  "KEY_VALUE_STORE_READS": 3,
+  "KEY_VALUE_STORE_WRITES": 2,
+  "KEY_VALUE_STORE_LISTS": 0,
+  "REQUEST_QUEUE_READS": 2,
+  "REQUEST_QUEUE_WRITES": 1,
+  "DATA_TRANSFER_INTERNAL_GBYTES": 6.205402314662933e-06,
+  "DATA_TRANSFER_EXTERNAL_GBYTES": 4.976615309715271e-05,
+  "PROXY_RESIDENTIAL_TRANSFER_GBYTES": 0.0,
+  "PROXY_SERPS": 0,
+  "PROXY_UNBLOCKER_UNITS": 0.0
+ },
+ "usageTotalUsd": 0.0037348190562907194,
+ "usageUsd": {
+  "ACTOR_COMPUTE_UNITS": 0.0035915555555555557,
+  "DATASET_READS": 0.0,
+  "DATASET_WRITES": 0.0,
+  "KEY_VALUE_STORE_READS": 1.5000000000000002e-05,
+  "KEY_VALUE_STORE_WRITES": 0.0001,
+  "KEY_VALUE_STORE_LISTS": 0.0,
+  "REQUEST_QUEUE_READS": 8e-06,
+  "REQUEST_QUEUE_WRITES": 1e-05,
+  "DATA_TRANSFER_INTERNAL_GBYTES": 3.102701157331467e-07,
+  "DATA_TRANSFER_EXTERNAL_GBYTES": 9.953230619430543e-06,
+  "PROXY_RESIDENTIAL_TRANSFER_GBYTES": 0.0,
+  "PROXY_SERPS": 0.0,
+  "PROXY_UNBLOCKER_UNITS": 0.0
+ },
+ "metamorphs": null,
+ "platformUsageBillingModel": "USER"
+}

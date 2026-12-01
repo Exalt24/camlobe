@@ -1,0 +1,21 @@
+{
+ "success": true,
+ "data": {
+  "markdown": "**Notice:** This page displays a fallback because interactive scripts did not run. Possible causes include disabled JavaScript or failure to load scripts or stylesheets.\n\n## Latest News\n\n## Python Insider Subscriptions\n\nSubscribe to Python Insider via:\n\nAlso check out the [Discussions on Python.org](https://discuss.python.org/)\n\n## News Sources\n\n## Copyright\n\nPython Insider by the Python Core Team is licensed under a [Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License](https://creativecommons.org/licenses/by-nc-sa/3.0/us/). Based on a work at [blog.python.org](https://blog.python.org/).",
+  "metadata": {
+   "title": "Our Blogs | Python.org",
+   "description": "The official home of the Python Programming Language",
+   "language": "en",
+   "sourceURL": "https://www.python.org/blogs/",
+   "url": "https://www.python.org/blogs/",
+   "statusCode": 200,
+   "contentType": "text/html; charset=utf-8",
+   "proxyUsed": "basic",
+   "cacheState": "hit",
+   "creditsUsed": 1,
+   "scrapeId": "01a2313b-925e-7299-bf56-7d5d50f7251d",
+   "ogTitle": "Our Blogs",
+   "ogSiteName": "Python.org"
+  }
+ }
+}

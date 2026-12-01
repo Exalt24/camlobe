@@ -1,0 +1,54 @@
+# REAL run, 2026-12-01: scrapy crawl apify_actor -a url=apify/website-content-crawler -a max_items=3 (Apify free plan, personal account, API v2 client).
+# The actor read three pages of quotes.toscrape.com (a practice site made for scrapers). APIFY_TOKEN came from the environment and is not printed.
+# exit code 0
+2026-12-01 19:10:31 [scrapy.middleware] WARNING: Disabled scrapy.extensions.memusage.MemoryUsage: The MemoryUsage extension requires either the stdlib 'resource' module (not available on Windows) or the 'psutil' package. Install it with the 'memusage' extra (pip install scrapy[memusage]), or disable this extension by setting MEMUSAGE_ENABLED to False.
+2026-12-01 19:10:31 [scrapy.core.engine] INFO: Spider opened
+2026-12-01 19:10:40 [scrapy.core.engine] INFO: Closing spider (finished)
+{'crawl/adapter/dataset_id': '6gF2zjl3bcXPkywXN',
+ 'crawl/adapter/items': 3,
+ 'crawl/adapter/run_id': 'ztkSGMY7ME3m9gkjT',
+ 'crawl/adapter/status': 'SUCCEEDED',
+ 'crawl/adapter/usage_total_usd': 0.0032579608165704543,
+ 'crawl/no_date': 3,
+ 'crawl/parsed': 3,
+ 'crawl/stored': 3,
+ 'finish_reason': 'finished',
+ 'finish_reason_error': False,
+ 'item_scraped_count': 3,
+2026-12-01 19:10:40 [scrapy.core.engine] INFO: Spider closed (finished)
+
+=== rows stored (SQLite)
+spider | source | url | title | tags | body_chars
+apify_actor | quotes.toscrape.com | https://quotes.toscrape.com/ | Quotes to Scrape | ["kind:page"] | 1162
+apify_actor | quotes.toscrape.com | https://quotes.toscrape.com/author/Albert-Einstein | Quotes to Scrape | ["kind:page", "praise"] | 3897
+apify_actor | quotes.toscrape.com | https://quotes.toscrape.com/login | Quotes to Scrape | ["kind:page"] | 40
+
+=== run summary file
+{
+  "spider": "apify_actor",
+  "url": "apify/website-content-crawler",
+  "run_id": "20261201T111031Z-d66bac",
+  "finish_reason": "finished",
+  "started": "2026-12-01T11:10:31Z",
+  "finished": "2026-12-01T11:10:40Z",
+  "seconds": 8.71,
+  "pages": 0,
+  "parsed": 3,
+  "stored": 3,
+  "duplicates": {
+    "in_run": 0,
+    "already_stored": 0,
+    "same_text": 0
+  },
+  "rejected": 0,
+  "rejected_reasons": {},
+  "layout_suspect_pages": 0,
+  "layout_fallback_pages": 0,
+  "retries": 0,
+  "retry_after_waits": 0,
+  "robots_forbidden": 0,
+  "http_errors": 0,
+  "topics_unavailable": 0,
+  "blocked": false,
+  "log_errors": 0
+}

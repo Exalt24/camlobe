@@ -1,0 +1,83 @@
+[
+ {
+  "url": "https://quotes.toscrape.com/",
+  "crawl": {
+   "loadedUrl": "https://quotes.toscrape.com/",
+   "loadedTime": "2026-12-01T10:51:40.101Z",
+   "referrerUrl": "https://quotes.toscrape.com/",
+   "httpStatusCode": 200,
+   "depth": 0,
+   "contentLengthBytes": 11119,
+   "contentType": "text/html; charset=utf-8"
+  },
+  "metadata": {
+   "canonicalUrl": "https://quotes.toscrape.com/",
+   "title": "Quotes to Scrape",
+   "description": null,
+   "author": null,
+   "keywords": null,
+   "languageCode": "en"
+  },
+  "text": "Quotes to Scrape\n\u201cThe world as we have created it is a process of our thinking. It cannot be changed without changing our thinking.\u201d by (about) \n\u201cIt is our choices, Harry, that show what we truly are, far more than our abilities.\u201d by J.K. Rowling (about) \n\u201cThere are only two ways to live your life. One is as though nothing is a miracle. The other is as though everything is a miracle.\u201d by Albert Einstein (about) \n\u201cThe person, be it gentleman or lady, who has not pleasure in a good novel, must be intolerably stupid.\u201d by Jane Austen (about) \n\u201cImperfection is beauty, madness is genius and it's bet",
+  "markdown": null,
+  "screenshotUrl": null,
+  "htmlUrl": null,
+  "debug": {
+   "requestHandlerMode": "http"
+  }
+ },
+ {
+  "url": "https://quotes.toscrape.com/login",
+  "crawl": {
+   "loadedUrl": "https://quotes.toscrape.com/login",
+   "loadedTime": "2026-12-01T10:51:42.167Z",
+   "referrerUrl": "https://quotes.toscrape.com/",
+   "httpStatusCode": 200,
+   "depth": 1,
+   "contentLengthBytes": 1877,
+   "contentType": "text/html; charset=utf-8"
+  },
+  "metadata": {
+   "canonicalUrl": "https://quotes.toscrape.com/login",
+   "title": "Quotes to Scrape",
+   "description": null,
+   "author": null,
+   "keywords": null,
+   "languageCode": "en"
+  },
+  "text": "Quotes to Scrape\nLogin \nUsername \nPassword",
+  "markdown": null,
+  "screenshotUrl": null,
+  "htmlUrl": null,
+  "debug": {
+   "requestHandlerMode": "http"
+  }
+ },
+ {
+  "url": "https://quotes.toscrape.com/author/Albert-Einstein",
+  "crawl": {
+   "loadedUrl": "http://quotes.toscrape.com/author/Albert-Einstein/",
+   "loadedTime": "2026-12-01T10:51:42.750Z",
+   "referrerUrl": "https://quotes.toscrape.com/",
+   "httpStatusCode": 200,
+   "depth": 1,
+   "contentLengthBytes": 5368,
+   "contentType": "text/html; charset=utf-8"
+  },
+  "metadata": {
+   "canonicalUrl": "http://quotes.toscrape.com/author/Albert-Einstein/",
+   "title": "Quotes to Scrape",
+   "description": null,
+   "author": null,
+   "keywords": null,
+   "languageCode": "en"
+  },
+  "text": "Quotes to Scrape\nBorn: March 14, 1879 in Ulm, Germany\nDescription:\nIn 1879, Albert Einstein was born in Ulm, Germany. He completed his Ph.D. at the University of Zurich by 1909. His 1905 paper explaining the photoelectric effect, the basis of electronics, earned him the Nobel Prize in 1921. His first paper on Special Relativity Theory, also published in 1905, changed the world. After the rise of the Nazi party, Einstein made Princeton his permanent home, becoming a U.S. citizen in 1940. Einstein, a pacifist during World War I, stayed a firm proponent of social justice and responsibility. He ch",
+  "markdown": null,
+  "screenshotUrl": null,
+  "htmlUrl": null,
+  "debug": {
+   "requestHandlerMode": "http"
+  }
+ }
+]

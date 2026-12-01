@@ -1,0 +1,13 @@
+# Video details (yt-dlp)
+
+An optional pipeline stage, `CRAWL_VIDEO_META=1`. When a new mention links a public video, the stage reads its title, channel, duration and caption text with yt-dlp and keeps them with the mention. Back to [the crawler](../crawl.md).
+
+**How it works.** The stage runs after the dedupe stage, so a mention already stored costs nothing. It takes the first address in the mention's own address or body whose host is `youtube.com`, `youtu.be` or `vimeo.com` (`CRAWL_VIDEO_HOSTS`; a look-alike such as `notyoutube.com` does not match) and calls yt-dlp with `skip_download`, so no video or audio file is written: only the caption file lands in a temporary folder that is deleted at once. English captions are asked for (`CRAWL_VIDEO_LANGS`), a manual track over an automatic one, and the caption file is turned into plain text with timings and markup dropped and the repeated lines of rolling auto-captions collapsed. Text beyond 20,000 characters is cut and flagged. The details go to the `video` key of the JSON lines and to the `enrichments` table (`kind = 'video'`, `jsonb` in Postgres), apart from the mention row.
+
+**When it cannot read.** A removed, private or age-restricted video is counted (`crawl/video_unavailable`) and the mention is kept without video details. A bot check from the site (the "Sign in to confirm you are not a bot" page) is counted as `crawl/video_blocked` and ends video reads for the rest of the run: nothing is done to get past it, no browser cookies are used. A run reads at most 25 videos (`CRAWL_VIDEO_MAX_PER_RUN`).
+
+**Free.** yt-dlp and the captions are free. Reading many videos from one address is what draws a bot check, which is why the limit is low.
+
+**Tested on.** A real read on 2026-12-01 of one public YouTube video (the first ever uploaded, 19 s, a manual English caption track): title, channel `jawed`, duration and 217 characters of caption text ([output](../test-runs/2026-12-01-ytdlp-real-read.txt)), and the same video inside the [whole chain](../test-runs/2026-12-01-enriched-real-run.txt), found in a Wikipedia page read through Firecrawl. The tests run the real yt-dlp (options, caption selection, file writing) against a stand-in extractor for local `/video/<id>` pages and check that the media file is never requested.
+
+**Not tested on.** An automatic caption track on a real video: the rolling-caption test uses a file written from the documented shape. A real bot check, a Vimeo address, a language other than English, a live stream and a very long video. yt-dlp changes often to follow the sites; `requirements.txt` sets a lower bound only, and a site-side change can break the YouTube read until yt-dlp is updated.
