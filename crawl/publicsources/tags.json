@@ -1,0 +1,8 @@
+{
+  "pricing": ["price", "prices", "pricing", "cost", "costs", "expensive", "cheap", "subscription", "refund"],
+  "reliability": ["outage", "down", "crash", "crashes", "crashed", "bug", "bugs", "broken", "slow", "timeout"],
+  "support": ["support", "customer service", "helpdesk", "ticket", "response time"],
+  "switching": ["switched", "switching", "alternative", "alternatives", "migrate", "migrated", "cancelled", "canceled"],
+  "praise": ["love", "great", "excellent", "recommend", "recommended", "happy"],
+  "complaint": ["terrible", "awful", "worst", "disappointed", "disappointing", "unusable", "scam"]
+}

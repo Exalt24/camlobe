@@ -1,0 +1,7 @@
+{
+  "sources": [
+    {"spider": "news_rss", "url": "http://127.0.0.1:8765/news/feed.xml"},
+    {"spider": "forum_threads", "url": "http://127.0.0.1:8765/forum/"},
+    {"spider": "reviews", "url": "http://127.0.0.1:8765/reviews/"}
+  ]
+}

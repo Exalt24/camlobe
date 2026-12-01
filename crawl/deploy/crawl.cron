@@ -1,0 +1,6 @@
+# One pass every six hours, at minute 17 so it does not land on the hour with everyone else.
+# The runner exits non-zero when a crawl failed or the health check found a problem, and cron mails that output.
+# Set CRAWL_DATABASE_URL to a postgresql:// address; without it the rows go to data/mentions.sqlite3.
+MAILTO=ops@example.com
+CRAWL_DATABASE_URL=postgresql://crawl:change-me@localhost:5432/crawl
+17 */6 * * * cd /opt/camlobe/crawl && /opt/camlobe/.venv/bin/python -m publicsources.runner >> data/cron.log 2>&1

@@ -64,8 +64,17 @@ Windows 11 desktop, Docker Postgres 17 on localhost, one process. Counts and tim
 
 `python manage.py check_query_plans` runs `EXPLAIN ANALYZE` on the queries the pipeline and API depend on. It fails when one stops using its index. At 20,000 parts the checked queries (eight in the captured demo, nine in the later runs) each took under 3 ms.
 
+## Public source crawler
+
+`crawl/` is a Scrapy project that reads public sources into Postgres, JSON lines and CSV. Its spiders are `news_rss` (RSS 2.0 and Atom with `rel="next"` paging), `forum_threads`, `reviews` (schema.org microdata) and `reddit_listing` (Reddit's official OAuth API, never its pages). Notes per spider and the rest are on [the crawler page](docs/crawl.md).
+
+An item pipeline cleans, tags, dedupes and stores. A mention is stored once whether it repeats in a run, returns on a later run, carries a tracking parameter or is the same text at another address. The crawler obeys robots.txt, waits 2 s with jitter plus AutoThrottle, retries a 429 or 5xx three times, holds for `Retry-After` and ends the run on a 403. `python -m publicsources.healthcheck` exits 1 and writes an `ALERT` line when a source parsed nothing, matched no known layout, was blocked or went stale.
+
+On the saved run against a local stand-in server (Postgres 17, 2 s delay) three sources parsed 15 rows and stored 13, and a second pass stored 0 ([output](docs/test-runs/2026-12-01-crawl-run.txt)). `cd crawl && python -m pytest` runs 102 tests in 36.72 s ([output](docs/test-runs/2026-12-01-crawl-pytest.txt)). `python tests/mutation_controls.py` breaks the crawler 19 ways and all 19 turn a test red ([output](docs/test-runs/2026-12-01-crawl-mutation.txt)). Everything ran against stand-ins written from the real page shapes: no live site was read and Reddit was never called.
+
 ## What was hard
 
+- **A blank column nobody had read.** Scrapy 2.20 no longer passes the spider to `process_item`, so the `run_id` of every stored row was empty. It showed in the CSV of the first real run, not in a test. It is now read from the crawler, and a test asserts that every row names its run ([more](docs/crawl.md#what-was-hard-in-the-crawler)).
 - **A search setting that hid new parts.** Turning typo tolerance off for part numbers only, per attribute, worked on the first build. It made every part number added afterwards unfindable on Meilisearch 1.12.8. The sync test `test_a_part_added_after_the_build_is_found_by_its_number` caught it (commit 652e08a). Typo tolerance is now off for the whole index. That also costs typo tolerance on description words.
 - **Rows re read after a gap.** A paged source whose page 2 fails keeps its checkpoint at the gap. The pages after it are read again on the next run. A row is unchanged only when it equals the newest stored version of its part (a key that exists proves nothing about that). The generated tests in `tests/test_output_round_3.py` pin it. They cover price sequences, partial runs and killed runs of the file, REST, SOAP and scraper readers, beside `test_rereading_rows_after_a_gap_does_not_store_a_row_twice`.
 - **A mutation harness that edited nothing.** Two guards that span several lines in files with CRLF line endings were never edited. Their mutants were reported as survivors that were not real. The harness now matches on LF text. It refuses to report a mutation that changed nothing. <!-- NEG-OK: bug story -->
@@ -112,23 +121,13 @@ Everything ran on Docker on Windows 11, against stand-ins and generated data. Th
 - **HTTP scraping is built and was run against a local stand-in shop site and a local forwarding proxy.** A live site's login, markup and limits will differ. So will a proxy service, a CAPTCHA or a web firewall. It checks robots.txt, spaces its requests, honours Retry-After and stops on a block or a challenge without trying to get past it. A page the site cut short, an empty table or a body shorter than announced ends the run as partial and never as a success. Requests go through the first live proxy, and one that refuses or drops the connection is skipped for the next. A table whose required column no header maps to fails the run before a row is written. None of that is permission. Use it only on a site whose owner has allowed it, with its terms read ([feeds](docs/feeds.md#scraping-a-site)).
 - **Known limits of the scraper, not fixed.** They are `rowspan` in a product table and a price cell with two bare whole amounts split by one space and no currency sign. `12 345` reads as one price, and `$20 $15` is refused. A body that trickles bytes is bounded per socket read and not in total. A SOCKS proxy was only tried against a refused connection, never a working one.
 - A delisting rests on one snapshot per supplier. A supplier that sends two full feeds at once (brakes in one file, filters in another) must not be flagged. A feed that is truncated but reads cleanly is only caught when it would delist more than half the listings. A file cut inside a quote, or short of the header's fields in its last row, is a partial run. A cut that leaves every column of the last row has no signal.
-- A page repeated whole by a paged source is detected. Pages that overlap are not. A resumed REST or SOAP run starts at the page of its checkpoint. It needs the API to keep its order between two runs (the scraper never resumes by position): [feeds](docs/feeds.md#paged-sources).
-- A secret in a URL parameter whose name does not say so (`?k=...`) stays in the stored source name. Hiding every query value would merge two sources into one checkpoint. It is taken out of every message ([feeds](docs/feeds.md#secrets)).
-- Search on the database backend does not fold accents. Meilisearch does.
 - **Known limit, not fixed.** An index rebuild can crash between the swap and the deletion of the staging index. If it is then resumed, the old index can be put back live. The sync cannot repair it, because it only sends parts whose version is behind. The cure is `rebuild_search_index --restart`.
-- Fitment is a small sample table in ACES style (year, make, model, submodel, engine, position). It is not the VCdb.
-- The brands, aliases, prefixes and zero rules are generated for the sample. The structure is realistic, the content is not any manufacturer's.
-- The part number rules remove every dot and slash, which loses information in a catalog where those are meaningful. A change to the rules does not re match old rows.
-- Matching never fuzzes a number: a typo and a renumbered part both appear as a new part or a review item.
-- No typo tolerance in search, for numbers or for words.
-- The API has no authentication and is read only. Costs are USD cents only.
-- The REST adapter expects offset pagination and `{"items"}` with an optional `"total"`. The SOAP adapter expects a `GetCatalogPage(offset, limit)` operation.
-- The X12 reader is a stated subset, not tested against any partner ([EDI](docs/edi.md)).
+- More limits (paged sources, secrets in URLs, search, fitment, generated data, number rules, matching, the API, adapter expectations and the X12 reader) are in [docs/limits.md](docs/limits.md).
 - Next steps for the name: an independent review of the mark in `brand/` and a trademark search ([brand file](brand/BRAND.md)).
 
 ## Stack
 
-Python 3.13, Django 5.2, Django REST framework, PostgreSQL 17, Meilisearch, Celery with Redis, AG Grid Community, paramiko, zeep, requests with SOCKS support, defusedxml, beautifulsoup4 with lxml, pytest and Hypothesis, Docker Compose, GitHub Actions.
+Python 3.13, Django 5.2, Django REST framework, Scrapy, PostgreSQL 17, Meilisearch, Celery with Redis, AG Grid Community, paramiko, zeep, requests with SOCKS support, defusedxml, beautifulsoup4 with lxml, pytest and Hypothesis, Docker Compose, GitHub Actions.
 
 ## License
 

@@ -1,0 +1,13 @@
+[Unit]
+Description=Camlobe public source crawl (one pass, then the health check)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/camlobe/crawl
+EnvironmentFile=/etc/camlobe-crawl.env
+ExecStart=/opt/camlobe/.venv/bin/python -m publicsources.runner
+# a non-zero exit marks the unit failed: it shows in `systemctl --failed`, and an OnFailure= unit of your own can send the alert
+TimeoutStartSec=1h
+Nice=10

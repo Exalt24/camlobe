@@ -1,0 +1,51 @@
+# bash demo: stand-in on :8765, polite defaults (2 s delay, AutoThrottle, robots.txt), Postgres 17 target, runner pass 1, pass 2, then an empty feed and a redesigned forum page
+stand-in on http://127.0.0.1:8765
+=== pass 1: python -m publicsources.runner (sources.json: news_rss, forum_threads, reviews)
+news_rss http://127.0.0.1:8765/news/feed.xml exit 0
+forum_threads http://127.0.0.1:8765/forum/ exit 0
+reviews http://127.0.0.1:8765/reviews/ exit 0
+HEALTHY: every source ran, parsed rows and finished.
+runner exit code: 0   (34 s wall clock)
+  news_rss       finished  pages=3 parsed=5 stored=4 dup={'in_run': 1, 'already_stored': 0, 'same_text': 0} rejected=0 layout_suspect=0 robots_forbidden=0 seconds=5.58
+  forum_threads  finished  pages=9 parsed=6 stored=6 dup={'in_run': 0, 'already_stored': 0, 'same_text': 0} rejected=0 layout_suspect=0 robots_forbidden=1 seconds=19.95
+  reviews        finished  pages=3 parsed=4 stored=3 dup={'in_run': 0, 'already_stored': 0, 'same_text': 1} rejected=0 layout_suspect=0 robots_forbidden=0 seconds=5.93
+
+=== rows in Postgres (crawl_demo.mentions)
+    spider     | rows | pricing |   first    |    last    
+---------------+------+---------+------------+------------
+ forum_threads |    6 |       5 | 2026-11-28 | 2026-11-30
+ news_rss      |    4 |       2 | 2026-11-27 | 2026-11-30
+ reviews       |    3 |       0 | 2026-11-25 | 2026-11-27
+(3 rows)
+
+      title       | rating |                    tags                    
+------------------+--------+--------------------------------------------
+ Great value      |      5 | {kind:review,praise,rating:high}
+ Terrible support |      1 | {complaint,kind:review,rating:low,support}
+ Fine             |      3 | {kind:review}
+(3 rows)
+
+=== exports: 13 lines in mentions.jsonl, 13 data rows in mentions.csv
+key,source,spider,kind,url,title,body,author,rating,published,fetched_at,tags,run_id
+b82be6047cf0d6a3e98a12515fb6d9b8,127.0.0.1:8765,news_rss,news,http://127.0.0.1:8765/news/acme-prices,Acme raises prices again,Acme says its subscription price goes up 12% in January.,Rae,,2026-11-27T08:00:00Z,2026-12-01T08:59:43Z,kind:news|pricing,20261201T085939Z-9e45e3
+6781730cf8e6eac0ace54a4dfc83d88e,127.0.0.
+
+=== pass 2, same sources: nothing new is stored
+news_rss http://127.0.0.1:8765/news/feed.xml exit 0
+forum_threads http://127.0.0.1:8765/forum/ exit 0
+reviews http://127.0.0.1:8765/reviews/ exit 0
+HEALTHY: every source ran, parsed rows and finished.
+runner exit code: 0
+  news_rss       finished  pages=3 parsed=5 stored=0 dup={'in_run': 0, 'already_stored': 5, 'same_text': 0} rejected=0 layout_suspect=0 robots_forbidden=0 seconds=5.18
+  forum_threads  finished  pages=9 parsed=6 stored=0 dup={'in_run': 0, 'already_stored': 6, 'same_text': 0} rejected=0 layout_suspect=0 robots_forbidden=1 seconds=19.95
+  reviews        finished  pages=3 parsed=4 stored=0 dup={'in_run': 0, 'already_stored': 3, 'same_text': 1} rejected=0 layout_suspect=0 robots_forbidden=0 seconds=4.85
+
+=== a source that yields nothing: the runner exits 1 and writes an alert line
+news_rss http://127.0.0.1:8765/news/feed.xml exit 0
+news_rss http://127.0.0.1:8765/empty/feed.xml exit 0
+forum_threads http://127.0.0.1:8765/forum/?layout=redesign exit 0
+runner exit code: 1
+--- alerts.log
+2026-12-01T09:00:58Z ALERT news_rss http://127.0.0.1:8765/empty/feed.xml EMPTY nothing parsed from 2 page(s)
+2026-12-01T09:00:58Z ALERT forum_threads http://127.0.0.1:8765/forum/?layout=redesign EMPTY nothing parsed from 2 page(s)
+2026-12-01T09:00:58Z ALERT forum_threads http://127.0.0.1:8765/forum/?layout=redesign LAYOUT 1 page(s) matched no known layout

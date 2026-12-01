@@ -1,0 +1,22 @@
+# python tests/mutation_controls.py   (in crawl/): each line is one deliberate edit to a temporary copy of the crawler and the first test that failed
+utm-parameters-kept: killed by FAILED tests/test_text.py::test_canonical_url[HTTP://Example.COM:80/a/b/?utm_source=x&b=2&a=1#frag-http://example.com/a/b?a=1&b=2]
+fragment-kept: killed by FAILED tests/test_text.py::test_canonical_url[HTTP://Example.COM:80/a/b/?utm_source=x&b=2&a=1#frag-http://example.com/a/b?a=1&b=2]
+markup-comparison-eats-text: killed by FAILED tests/test_text.py::test_clean_text_keeps_a_plain_less_than_sign_in_text
+stored-key-not-checked: killed by FAILED tests/test_pipelines.py::test_a_repeat_inside_a_run_and_across_runs_is_dropped_and_stored_once
+run-repeat-not-checked: killed by FAILED tests/test_pipelines.py::test_a_repeat_inside_a_run_and_across_runs_is_dropped_and_stored_once
+same-text-not-checked: killed by FAILED tests/test_pipelines.py::test_the_same_text_under_another_address_is_dropped_but_a_short_body_is_not_hashed
+missing-title-accepted: killed by FAILED tests/test_pipelines.py::test_clean_rejects_a_mention_with_no_title_and_counts_the_reason
+tag-matches-inside-words: killed by FAILED tests/test_pipelines.py::test_tag_uses_whole_words_only - AssertionErr...
+date-left-unparsed: killed by FAILED tests/test_pipelines.py::test_clean_normalises_text_date_rating_and_counts_an_unreadable_date
+empty-run-called-healthy: killed by FAILED tests/test_health.py::test_a_run_that_parsed_nothing_is_empty - ZeroDi...
+stale-run-called-healthy: killed by FAILED tests/test_health.py::test_a_summary_older_than_the_window_is_stale - ...
+alert-line-not-written: killed by FAILED tests/test_health.py::test_main_exits_one_and_appends_an_alert_line_when_a_run_yielded_nothing
+robots-ignored: killed by FAILED tests/test_schedule.py::test_politeness_defaults_are_on - AssertionErr...
+no-request-delay: killed by FAILED tests/test_schedule.py::test_politeness_defaults_are_on - AssertionErr...
+retry-after-ignored: killed by FAILED tests/test_spiders.py::test_a_429_with_retry_after_waits_that_long_before_the_retry
+block-not-stopping-the-run: killed by FAILED tests/test_spiders.py::test_a_block_ends_the_run_and_is_not_tried_again
+layout-change-not-counted: killed by FAILED tests/test_spiders.py::test_forum_redesign_matches_no_layout_and_is_reported
+next-page-not-followed: killed by FAILED tests/test_spiders.py::test_news_feed_follows_the_next_link_cleans_dedupes_and_tags
+reddit-without-credentials-runs: killed by FAILED tests/test_spiders.py::test_reddit_listing_without_credentials_stops_before_any_request
+
+19 killed, 0 survived, of 19 run

@@ -8,3 +8,5 @@ demo-data/
 .env
 .secrets/
 *.cookies
+
+crawl/data/
