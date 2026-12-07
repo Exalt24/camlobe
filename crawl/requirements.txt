@@ -4,4 +4,4 @@ apify-client>=3.5.1,<4
 yt-dlp>=2026.11.23
 httpx>=0.28,<1
 pytest>=9.2.0,<10
-hypothesis>=6.170.17,<7
+hypothesis>=6.170.26,<7
