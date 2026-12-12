@@ -13,13 +13,28 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
+    "django.contrib.sessions",
     "django.contrib.staticfiles",
     "rest_framework",
     "catalog",
 ]
-MIDDLEWARE = ["django.middleware.common.CommonMiddleware"]
+# Sessions, CSRF and the auth middleware serve the review pages. The REST API reads none of them: its views are csrf exempt and
+# DRF is set below to authenticate nobody, so the JSON endpoints behave as before.
+MIDDLEWARE = [
+    "django.middleware.common.CommonMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+]
 ROOT_URLCONF = "config.urls"
-TEMPLATES = []
+TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True, "OPTIONS": {"context_processors": [
+    "django.template.context_processors.request",
+    "django.contrib.auth.context_processors.auth",
+]}}]
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "review-list"
+LOGOUT_REDIRECT_URL = "login"
+SESSION_COOKIE_SAMESITE = "Lax"
 WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {

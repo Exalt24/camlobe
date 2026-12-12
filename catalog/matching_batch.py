@@ -219,7 +219,7 @@ def match_batch(rows: list[NormalizedRow]) -> dict[str, int]:
 
 
 def resolve_review(
-    item: ReviewItem, *, part: Part | None = None, new_part: bool = False, brand: str = "", ignore: bool = False
+    item: ReviewItem, *, part: Part | None = None, new_part: bool = False, brand: str = "", ignore: bool = False, by=None
 ) -> ReviewItem:
     """A person's decision on a queued listing: link it to a part, make it a new part, or ignore it."""
     if item.status != ReviewItem.Status.PENDING:
@@ -259,6 +259,7 @@ def resolve_review(
             item.resolved_part = part
             row.match_state = NormalizedRow.MatchState.MATCHED
         item.resolved_at = now
+        item.resolved_by = by
         item.save()
         row.save(update_fields=["match_state"])
         if not ignore:

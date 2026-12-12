@@ -5,6 +5,7 @@ trigger refuses UPDATE and DELETE). NormalizedRow is derived from it and can be 
 Part is the canonical product; PartSource links one supplier's listing to it. ReviewItem holds
 every match the rules refuse to decide alone.
 """
+from django.conf import settings
 from django.db import models
 from django.db.models import F, Func, Q, Value
 
@@ -216,6 +217,8 @@ class ReviewItem(models.Model):
     candidate_part_ids = models.JSONField(default=list)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     resolved_part = models.ForeignKey(Part, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    # who decided it in the review pages; empty for a decision made from the command line. Deleting a user keeps the decision.
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
 
