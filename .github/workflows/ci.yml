@@ -47,11 +47,22 @@ jobs:
           --health-interval 3s
           --health-timeout 3s
           --health-retries 20
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 20
     env:
       CAMLOBE_DB_HOST: localhost
       CAMLOBE_DB_PORT: "5432"
       CAMLOBE_MEILI_URL: http://localhost:7700
       CAMLOBE_REDIS_URL: redis://localhost:6379/0
+      CAMLOBE_MONGO_URI: mongodb://localhost:27017
+      CAMLOBE_REQUIRE_MONGO: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

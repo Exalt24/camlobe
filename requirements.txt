@@ -9,3 +9,4 @@ defusedxml>=0.7.1,<0.8
 beautifulsoup4>=4.15.0,<4.16
 lxml>=6.2.1,<7
 celery[redis]>=5.7.0,<6
+pymongo>=4.17,<5

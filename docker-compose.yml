@@ -20,6 +20,15 @@ services:
       MEILI_NO_ANALYTICS: "true"
     ports:
       - "7701:7700"   # deliberately not 7700
+  mongo:
+    image: mongo:8
+    ports:
+      - "27018:27017"   # deliberately not 27017
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
   redis:
     image: redis:7.4-alpine
     ports:

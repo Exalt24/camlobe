@@ -13,3 +13,11 @@ The rest of the README's limits. Back to the [README](../README.md#limits).
 - The API has no authentication and is read only. Costs are USD cents only.
 - The REST adapter expects offset pagination and `{"items"}` with an optional `"total"`. The SOAP adapter expects a `GetCatalogPage(offset, limit)` operation.
 - The X12 reader is a stated subset, not tested against any partner ([EDI](edi.md)).
+- A delisting rests on one snapshot per supplier. A supplier that sends two full feeds at once (brakes in one file, filters in another) must not be flagged. A feed that is truncated but reads cleanly is only caught when it would delist more than half the listings. A file cut inside a quote, or short of the header's fields in its last row, is a partial run.
+- Known limit, not fixed. An index rebuild can crash between the swap and the deletion of the staging index. If it is then resumed, the old index can be put back live. The sync cannot repair it, because it only sends parts whose version is behind. The cure is `rebuild_search_index --restart`.
+- Scraper, not fixed: `rowspan` in a product table, and a price cell with two bare whole amounts split by one space and no currency sign (`12 345` reads as one price, and `$20 $15` is refused). A body that trickles bytes is bounded per socket read and not in total. A SOCKS proxy was only tried against a refused connection, never a working one.
+- The MongoDB copy has its own limits: [docstore](docstore.md#limits).
+
+## What was hard, moved from the README
+
+- **A guard that did nothing.** One mutant survived. The guard it removed was redundant with the line after it (`indexed_version` is set to the version that was sent, so a part edited mid send stays behind anyway). The dead condition was removed and a mutant for the real defect was added.

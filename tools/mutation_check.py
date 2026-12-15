@@ -84,6 +84,7 @@ TARGETS = {
     "transport": ROOT / "catalog" / "ingest" / "transport.py",
     "requirements": ROOT / "requirements.txt",
     "pagination": ROOT / "catalog" / "api" / "pagination.py",
+    "docstore": ROOT / "catalog" / "docstore.py",
 }
 
 
@@ -175,6 +176,7 @@ SCRAPE_PAGES = "tests/test_scrape_pages.py"
 SECRETS = "tests/test_secrets_not_stored.py"
 PAGES = "tests/test_scrape_pages.py"
 R3 = "tests/test_output_round_3.py"
+DOC = "tests/test_docstore.py"
 
 # the requirement line is read from requirements.txt, never typed here, so a Dependabot bump of its version cannot make this guard lose its text
 _SOCKS_REQUIREMENT = next(
@@ -562,6 +564,16 @@ MUTANTS: list[Mutant] = [
     D("paged: a total that moves during the walk is not noticed", "paged", "records", "NotEq -> Eq", "page_total != total", R3),
     D("paged: a total that moves is a gap that does not ask for a restart", "paged", "records", "True -> False", "restart=True", R3),
     D("runner: a gap that asks for a restart is resumed at the checkpoint", "runner", "_ingest_locked", "negate the condition", "if restart_pass:", R3),
+    # the MongoDB copy (needs MongoDB on 27018: docker compose up -d --wait mongo)
+    M("docstore: a part is only inserted, never upserted", "docstore", "ReplaceOne({\"_id\": doc[\"_id\"]}, doc, upsert=True)", "ReplaceOne({\"_id\": doc[\"_id\"]}, doc, upsert=False)", DOC),
+    M("docstore: a delisted listing still counts as an offer", "docstore", 'if not s["delisted"] and s["cost_cents"] is not None', 'if s["cost_cents"] is not None', DOC),
+    M("docstore: the price spread is computed from one end", "docstore", "(max(offers) - min(offers))", "(max(offers) - max(offers))", DOC),
+    M("docstore: the fitment cap is gone", "docstore", "for f in fitments[:MAX_FITMENTS]", "for f in fitments", DOC),
+    M("docstore: the brand and number index is not created", "docstore", "parts.create_index([(\"brand\", ASCENDING), (\"number_norm\", ASCENDING)], name=INDEX_BRAND_NUMBER)", "pass", DOC),
+    M("docstore: the partial index holds every part", "docstore", 'partialFilterExpression={"offer_count": {"$gte": 2}},', 'partialFilterExpression={"offer_count": {"$gte": 0}},', DOC),
+    M("docstore: the TTL index never expires", "docstore", "expireAfterSeconds=SYNC_LOG_DAYS * 86400", "expireAfterSeconds=SYNC_LOG_DAYS * 86400 * 1000", DOC),
+    M("docstore: the report sums a count, not the spread", "docstore", '"total_spread_cents": {"$sum": "$spread_cents"}', '"total_spread_cents": {"$sum": 1}', DOC),
+    M("docstore: the report reads parts with one offer too", "docstore", '{"$match": {"offer_count": {"$gte": 2}}},', '{"$match": {"offer_count": {"$gte": 1}}},', DOC),
 ]
 
 

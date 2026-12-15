@@ -64,6 +64,18 @@ Windows 11 desktop, Docker Postgres 17 on localhost, one process. Counts and tim
 
 `python manage.py check_query_plans` runs `EXPLAIN ANALYZE` on the queries the pipeline and API depend on. It fails when one stops using its index. At 20,000 parts the checked queries (eight in the captured demo, nine in the later runs) each took under 3 ms.
 
+## MongoDB copy of the catalog
+
+`catalog/docstore.py` copies the catalog into MongoDB with pymongo, one document per part, beside Postgres. A part embeds its supplier listings and its vehicle fitments, and raw rows stay in Postgres. Indexes are compound, multikey, partial (it answers the price spread report alone) and TTL. The report is an aggregation that a test checks against SQL ([design and limits](docs/docstore.md)).
+
+On the 19,098 parts of the 20,000 part demo, 200 brand plus number prefix lookups took a median of 0.72 ms with the index and 4.29 ms as a collection scan, best of three per lookup. One lookup examined 1 document with the index and 19,098 as a scan. A second sync inserted 0 and modified 0 ([run output](docs/test-runs/2026-12-15-docstore-run.txt)). One process, MongoDB 8.3.18 in Docker on the same machine.
+
+```bash
+docker compose up -d --wait mongo          # MongoDB 8 on 27018
+python manage.py sync_docstore --report --bench 200
+python -m pytest tests/test_docstore.py -o addopts=""    # 7 tests, about 5 s, skipped when MongoDB is down
+```
+
 ## Public source crawler
 
 `crawl/` is a Scrapy project that reads public sources into Postgres, JSON lines and CSV. Its spiders are `news_rss` (RSS 2.0 and Atom with `rel="next"` paging), `forum_threads`, `reviews` (schema.org microdata) and `reddit_listing` (Reddit's official OAuth API, never its pages). Notes per spider and the rest are on [the crawler page](docs/crawl.md). `apify_actor` and `firecrawl_scrape` hand a page to Apify or Firecrawl.
@@ -72,7 +84,7 @@ An item pipeline cleans, tags, dedupes and stores. A mention is stored once whet
 
 On the saved run against a local stand-in server three sources parsed 15 rows and stored 13, and a second pass stored 0 ([output](docs/test-runs/2026-12-01-crawl-run.txt)). `cd crawl && python -m pytest` runs 207 tests ([output](docs/test-runs/2026-12-01-crawl-pytest-with-adapters.txt)). `python tests/mutation_controls.py` breaks the crawler 36 ways and all 36 turn a test red ([output](docs/test-runs/2026-12-01-crawl-mutation-with-adapters.txt)). The feed, forum, review and Reddit spiders ran against stand-ins written from the real page shapes: no live site was read and Reddit was never called.
 
-Two optional stages add to a new mention. `CRAWL_VIDEO_META=1` reads a linked public video's title, channel, duration and captions with yt-dlp and downloads no media ([notes](docs/crawl/video_details.md)). `CRAWL_LLM=1` asks a model for a summary, tags and a sentiment as strict JSON, re-asking once ([notes](docs/crawl/llm_tags.md)). Apify, Firecrawl, yt-dlp and Groq each ran for real once on free plans on 2026-12-01 (outputs are listed on [the crawler page](docs/crawl.md#what-ran-and-what-did-not)).
+Two optional stages add video metadata ([notes](docs/crawl/video_details.md)) and a model summary with tags ([notes](docs/crawl/llm_tags.md)) to a new mention. Apify, Firecrawl, yt-dlp and Groq each ran once on free plans on 2026-12-01 ([outputs](docs/crawl.md#what-ran-and-what-did-not)).
 
 ## What was hard
 
@@ -81,14 +93,13 @@ Two optional stages add to a new mention. `CRAWL_VIDEO_META=1` reads a linked pu
 - **Rows re read after a gap.** A paged source whose page 2 fails keeps its checkpoint at the gap. The pages after it are read again on the next run. A row is unchanged only when it equals the newest stored version of its part (a key that exists proves nothing about that). The generated tests in `tests/test_output_round_3.py` pin it.
 - **A mutation harness that edited nothing.** Two guards that span several lines in files with CRLF line endings were never edited. Their mutants were reported as survivors that were not real. The harness now matches on LF text. It refuses to report a mutation that changed nothing. <!-- NEG-OK: bug story -->
 - **A search that missed a quarter of the numbers a supplier prints.** A reviewer who had not seen the code sampled 400 supplier-written numbers. They came from the generator's truth file. 125 found nothing on either backend. The query was normalised with no brand, so `DU-ZR7208` kept its prefix and a Kestrel number lost its real leading zero. A query is now tried in every form a supplier might print, against both backends through one function. The same 400 give 0 misses on both.
-- **A guard that did nothing.** One mutant survived. The guard it removed was redundant with the line after it (`indexed_version` is set to the version that was sent, so a part edited mid send stays behind anyway). The dead condition was removed and a mutant for the real defect was added.
 
 ## Run it
 
 No account or key is needed. Docker, Python 3.13 and Git Bash on Windows 11 are what it was run with.
 
 ```bash
-docker compose up -d --wait                # Postgres 17 on 5434, Meilisearch on 7701, Redis on 6381, waits until all three are healthy
+docker compose up -d --wait                # Postgres 17 on 5434, Meilisearch on 7701, MongoDB on 27018, Redis on 6381, waits until all are healthy
 python -m venv .venv && . .venv/Scripts/activate    # macOS or Linux: . .venv/bin/activate
 pip install -r requirements-dev.txt
 python manage.py migrate
@@ -121,15 +132,14 @@ Everything ran on Docker on Windows 11, against stand-ins and generated data. Th
 ## Limits
 
 - **HTTP scraping is built and was run against a local stand-in shop site and a local forwarding proxy.** A live site's login, markup and limits will differ. So will a proxy service, a CAPTCHA or a web firewall. It checks robots.txt, spaces its requests, honours Retry-After and stops on a block or a challenge without trying to get past it. A page the site cut short, an empty table or a body shorter than announced ends the run as partial and never as a success. None of that is permission. Use it only on a site whose owner has allowed it, with its terms read ([feeds](docs/feeds.md#scraping-a-site)).
-- **Known limits of the scraper, not fixed.** They are `rowspan` in a product table and a price cell with two bare whole amounts split by one space and no currency sign. `12 345` reads as one price, and `$20 $15` is refused. A body that trickles bytes is bounded per socket read and not in total. A SOCKS proxy was only tried against a refused connection, never a working one.
-- A delisting rests on one snapshot per supplier. A supplier that sends two full feeds at once (brakes in one file, filters in another) must not be flagged. A feed that is truncated but reads cleanly is only caught when it would delist more than half the listings. A file cut inside a quote, or short of the header's fields in its last row, is a partial run.
-- **Known limit, not fixed.** An index rebuild can crash between the swap and the deletion of the staging index. If it is then resumed, the old index can be put back live. The sync cannot repair it, because it only sends parts whose version is behind. The cure is `rebuild_search_index --restart`.
+- **Known limits of the scraper, not fixed:** `rowspan`, `12 345` read as one price, a trickling body and a SOCKS proxy never tried while working ([more](docs/limits.md)).
+- Delisting rests on one snapshot per supplier, and an index rebuild that crashes between its swap and the staging cleanup can put the old index back live on resume (`rebuild_search_index --restart` cures it). Both are in [docs/limits.md](docs/limits.md).
 - More limits (paged sources, secrets in URLs, search, fitment, generated data, number rules, matching, the API, adapter expectations and the X12 reader) are in [docs/limits.md](docs/limits.md).
 - Next steps for the name: an independent review of the mark in `brand/` and a trademark search ([brand file](brand/BRAND.md)).
 
 ## Stack
 
-Python 3.13, Django 5.2, Django REST framework, Scrapy, PostgreSQL 17, Meilisearch, Celery with Redis, AG Grid Community, paramiko, zeep, requests with SOCKS support, defusedxml, beautifulsoup4 with lxml, pytest and Hypothesis, Docker Compose, GitHub Actions.
+Python 3.13, Django 5.2, Django REST framework, Scrapy, PostgreSQL 17, MongoDB 8 with pymongo, Meilisearch, Celery with Redis, AG Grid Community, paramiko, zeep, requests with SOCKS support, defusedxml, beautifulsoup4 with lxml, pytest and Hypothesis, Docker Compose, GitHub Actions.
 
 ## License
 

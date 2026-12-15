@@ -1,0 +1,19 @@
+# python manage.py sync_docstore --report --bench 200   (first run, empty collection)
+synced 19098 parts in 1.29 s: inserted 19098, modified 0, unchanged 0
+brand, parts compared, total spread in cents, largest spread in cents
+  DUNMORE: 2258, 218837, 3597
+  HALDEN: 2380, 209205, 3813
+  KESTREL: 2366, 222280, 3757
+  MARLOW: 2363, 171517, 3735
+  ORSETT: 2378, 238560, 3793
+  TARN: 2361, 260947, 3838
+report plan: GROUP > PROJECTION_COVERED > IXSCAN, index multi_offer_idx, keys 14106, documents examined 0, returned 6
+200 brand plus number prefix lookups over 19098 documents (best of 3 per lookup)
+  with brand_number_idx: median 0.722 ms, p95 0.76 ms; one lookup examined 1 documents (FETCH > IXSCAN)
+  collection scan:        median 4.29 ms, p95 7.594 ms; one lookup examined 19098 documents (COLLSCAN)
+
+# python manage.py sync_docstore   (second run, same data)
+synced 19098 parts in 1.08 s: inserted 0, modified 0, unchanged 19098
+
+# spread_report(mongo) == spread_report_sql() on the same run
+aggregation equals SQL on the 19,098 part run: True brands 6 parts compared 14106
