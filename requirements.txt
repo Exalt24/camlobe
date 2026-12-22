@@ -1,6 +1,6 @@
 Django>=6.1.4,<6.2
 djangorestframework>=3.18.3,<3.19
-psycopg[binary]>=3.3.9,<4
+psycopg[binary]>=3.3.10,<4
 paramiko>=5.1.0,<6
 zeep>=5.0.0,<6
 requests[socks]>=2.34.2,<3
