@@ -64,6 +64,10 @@ Windows 11 desktop, Docker Postgres 17 on localhost, one process. Counts and tim
 
 `python manage.py check_query_plans` runs `EXPLAIN ANALYZE` on the queries the pipeline and API depend on. It fails when one stops using its index. At 20,000 parts the checked queries (eight in the captured demo, nine in the later runs) each took under 3 ms.
 
+## Month-end figures in Smartsheet
+
+`python manage.py smartsheet_report` writes last month's figures per supplier (feed runs, rows read and rejected, new and delisted listings, reviews) into a Smartsheet sheet through API 2.0. Running it again writes only what differs, a renamed column stops the run, and a write whose answer was lost is read back before anything is re-sent. It is tested against a local stand-in written from the vendor's API documentation ([notes](docs/smartsheet.md)).
+
 ## MongoDB copy of the catalog
 
 `catalog/docstore.py` copies the catalog into MongoDB with pymongo, one document per part, beside Postgres. A part embeds its supplier listings and its vehicle fitments, and raw rows stay in Postgres. Indexes are compound, multikey, partial (it answers the price spread report alone) and TTL. The report is an aggregation that a test checks against SQL ([design and limits](docs/docstore.md)).

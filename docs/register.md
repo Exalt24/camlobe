@@ -10,4 +10,5 @@
 | 200,000 rows on one machine | millions of rows, several workers at once (only the advisory lock is tested) |
 | the CI workflow file | a run of that workflow on GitHub |
 | a local stand-in shop site (login with a CSRF token, expiring session, rate limit, challenge page) and a local forwarding proxy, for the scraper | any real site, a real proxy service, a real bot challenge or web firewall |
+| a local stand-in of Smartsheet API 2.0 for the month-end rows | a real Smartsheet account and sheet |
 | local Docker Compose stack | Linux and macOS |
