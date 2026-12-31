@@ -96,6 +96,11 @@ TARGETS = {
     "wwalmart": ROOT / "catalog" / "wholesale" / "walmart.py",
     "wlookups": ROOT / "catalog" / "wholesale" / "lookups.py",
     "wllm": ROOT / "catalog" / "wholesale" / "llm.py",
+    "wlots": ROOT / "catalog" / "wholesale" / "lots.py",
+    "walerts": ROOT / "catalog" / "wholesale" / "alerts.py",
+    "wwfsclient": ROOT / "catalog" / "wholesale" / "wfs_client.py",
+    "wwfsrules": ROOT / "catalog" / "wholesale" / "wfs_rules.py",
+    "wwfs": ROOT / "catalog" / "wholesale" / "wfs.py",
 }
 
 
@@ -193,6 +198,11 @@ WPIPE = "tests/test_wholesale_pipeline.py"
 WPAGES = "tests/test_wholesale_pages.py"
 WCLIENT = "tests/test_wholesale_walmart.py"
 WLLM = "tests/test_wholesale_llm.py"
+WSTORE = "tests/test_wfs_store.py"
+WLOTS = "tests/test_wfs_lots.py"
+WFSC = "tests/test_wfs_client.py"
+WFSR = "tests/test_wfs_rules.py"
+WFSREAD = "tests/test_wfs_read.py"
 
 # the requirement line is read from requirements.txt, never typed here, so a Dependabot bump of its version cannot make this guard lose its text
 _SOCKS_REQUIREMENT = next(
@@ -637,6 +647,28 @@ MUTANTS: list[Mutant] = [
     M("walmart: an expiring token is used", "wwalmart", "self.clock() < self._token_expires - TOKEN_MARGIN", "self.clock() < self._token_expires + TOKEN_MARGIN", WCLIENT),
     M("lookups: an old answer is used for ever", "wlookups", "fetched_at__gte=fresh", "fetched_at__isnull=False", WPIPE),
     M("llm: a verdict outside the schema is believed", "wllm", "or verdict not in VERDICTS", "", WLLM),
+    M("lots: two rows of one lot are not added up", "wlots", "found[key] = found.get(key, 0) + int(row[\"units\"])", "found[key] = int(row[\"units\"])", WLOTS),
+    M("lots: a day-month date is accepted", "wlots", r'if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["expires"]):', "if False:", WLOTS),
+    M("alerts: a handled row never opens again", "walerts", "grew = alert.handled_at is not None and (", "grew = False and (", WSTORE),
+    M("alerts: a handled row opens again on any read", "walerts", "p.units > alert.handled_units", "p.units >= alert.handled_units", WSTORE),
+    M("alerts: what was not read is cleared", "walerts", "and covers(alert):", ":", WSTORE),
+    M("alerts: a more urgent stage stays handled", "walerts", " or p.stage > alert.handled_stage", "", WSTORE),
+    M("wfs client: a list is read one page deep", "wwfsclient", "if offset >= total:", "if offset:", WFSC),
+    M("wfs client: a short page with no count ends the list", "wwfsclient", "elif not rows:  # no count given", "elif len(rows) < self.page_size:  # no count given", WFSC),
+    M("wfs client: a short list is taken as whole", "wwfsclient", "if not rows:\n                    raise", "if not rows:\n                    return\n                    raise", WFSC),
+    M("wfs client: a missing quantity is zero", "wwfsclient", "value = row.get(field)\n    if type(value) is not int", "value = row.get(field, 0)\n    if type(value) is not int", WFSC),
+    M("wfs client: an outflow keeps its sign", "wwfsclient", "abs(value) if field in OUTFLOWS else value", "value", WFSC),
+    M("wfs rules: short is alerted before the shipment closes", "wwfsrules", "if state != CLOSED:", "if False:", WFSR),
+    M("wfs rules: damaged units are counted short too", "wwfsrules", "gap = shipped - received - damaged", "gap = shipped - received", WFSR),
+    M("wfs rules: a cancelled shipment is judged", "wwfsrules", " or state == CANCELLED", "", WFSR),
+    M("wfs rules: more units are at risk than Walmart holds", "wwfsrules", "min(lot.units, held.on_hand + held.inbound)", "lot.units", WFSR),
+    M("wfs rules: a lot beyond the window is alerted", "wwfsrules", " or days > window", "", WFSR),
+    M("wfs rules: found units do not come off the lost ones", "wwfsrules", "lost = m.lost - m.found", "lost = m.lost", WFSR),
+    M("wfs rules: no allowance for todays orders", "wwfsrules", "units = max(gap if gap > allowed else 0, unexplained)", "units = max(gap, unexplained)", WFSR),
+    M("wfs rules: units being moved count as a gap", "wwfsrules", "gap = abs((on_hand - moving) - m.end)", "gap = abs(on_hand - m.end)", WFSR),
+    M("wfs read: a shipment not read is cleared", "wwfs", "return alert.shipment_id in read_shipments", "return True", WFSREAD),
+    M("wfs read: expiry is cleared without a lot sheet", "wwfs", "return lots is not None", "return True", WFSREAD),
+    M("alerts: a number the person did not see is handled", "walerts", "if alert.units != units_seen:", "if False:", WSTORE),
 ]
 
 

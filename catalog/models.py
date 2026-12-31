@@ -366,3 +366,50 @@ class MarketLookup(models.Model):
     key = models.CharField(max_length=400, unique=True)
     items = models.JSONField()
     fetched_at = models.DateTimeField()
+
+
+class StockAlert(models.Model):
+    """One problem with a seller's stock at Walmart Fulfillment Services, stored once however often it is found again.
+
+    `key` names the condition (the kind, the SKU and the shipment or lot), so a rerun updates the row it made before. A person
+    marks it handled. It opens again only when the number at stake or its urgency grows past what was handled, and a problem that a later
+    read no longer shows is marked cleared instead of being deleted."""
+
+    class Kind(models.TextChoices):
+        SHORT = "short", "Short received"
+        OVER = "over", "Over received"
+        DAMAGED = "damaged", "Damaged units"
+        EXPIRING = "expiring", "Expiring stock"
+        LOST = "lost", "Lost in warehouse"
+        MISMATCH = "mismatch", "Count mismatch"
+
+    account = models.CharField(max_length=200)  # the API host it was read from: a stand-in's alert is never a live one
+    key = models.CharField(max_length=400)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    sku = models.CharField(max_length=200)
+    shipment_id = models.CharField(max_length=60, blank=True)
+    lot = models.CharField(max_length=100, blank=True)
+    period = models.CharField(max_length=7, blank=True)  # the month a figure from the monthly report belongs to
+    stage = models.IntegerField(default=0)  # how urgent, where the number alone does not say: an expiry nearing its cut-offs
+    units = models.IntegerField()  # the number at stake: short, over, damaged, expiring or unaccounted for
+    figures = models.JSONField()
+    message = models.TextField()
+    action = models.TextField()
+    first_seen = models.DateTimeField()
+    last_seen = models.DateTimeField()
+    handled_at = models.DateTimeField(null=True, blank=True)
+    handled_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    handled_units = models.IntegerField(null=True, blank=True)  # kept after it opens again, to say what was handled
+    handled_stage = models.IntegerField(null=True, blank=True)
+    cleared_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["account", "key"], name="one_stock_alert_per_problem"),
+            models.CheckConstraint(
+                condition=Q(handled_at__isnull=True, handled_by__isnull=True)
+                | Q(handled_at__isnull=False, handled_by__isnull=False, handled_units__isnull=False),
+                name="a_handled_stock_alert_names_who_and_how_many",
+            ),
+        ]
+        indexes = [models.Index(fields=["handled_at", "cleared_at", "kind"], name="stock_alert_open_idx")]

@@ -1,0 +1,47 @@
+The whole suite on 2027-01-01, run as four consecutive parts of the test files in name order.
+
+Part 1: tests/test_api.py to tests/test_output_round_3.py
+........................................................................ [ 14%]
+........................................................................ [ 29%]
+........................................................................ [ 43%]
+........................................................................ [ 58%]
+........................................................................ [ 73%]
+........................................................................ [ 87%]
+.............................................................            [100%]
+493 passed in 103.86s (0:01:43)
+
+Part 2: tests/test_paged.py to tests/test_pipeline_truth.py
+..............................................................           [100%]
+62 passed in 57.89s
+
+Part 3: tests/test_plans.py to tests/test_smartsheet_report.py
+........................................................................ [ 13%]
+........................................................................ [ 27%]
+........................................................................ [ 40%]
+........................................................................ [ 54%]
+........................................................................ [ 67%]
+........................................................................ [ 81%]
+........................................................................ [ 94%]
+.............................                                            [100%]
+============================== warnings summary ===============================
+tests/test_plans.py::test_each_check_goes_red_when_its_index_is_dropped
+tests/test_plans.py::test_each_check_goes_red_when_its_index_is_dropped
+tests/test_plans.py::test_each_check_goes_red_when_its_index_is_dropped
+tests/test_plans.py::test_each_check_goes_red_when_its_index_is_dropped
+tests/test_plans.py::test_each_check_goes_red_when_its_index_is_dropped
+tests/test_plans.py::test_each_check_goes_red_when_its_index_is_dropped
+tests/test_plans.py::test_each_check_goes_red_when_its_index_is_dropped
+  tests\test_plans.py:85: RemovedInDjango2028Warning: savepoint() is deprecated. Use savepoint_create() instead.
+    sid = transaction.savepoint()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+533 passed, 7 warnings in 378.95s (0:06:18)
+
+Part 4: tests/test_tasks.py to tests/test_wholesale_walmart.py
+........................................................................ [ 19%]
+........................................................................ [ 39%]
+........................................................................ [ 59%]
+........................................................................ [ 78%]
+........................................................................ [ 98%]
+.....                                                                    [100%]
+365 passed in 65.97s (0:01:05)

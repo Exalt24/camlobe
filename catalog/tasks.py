@@ -1,4 +1,4 @@
-"""Background feed runs. The task is the ingest_feed command run by a worker: same code, same lock, same checkpoint."""
+"""Background work. Each task is a command run by a worker: the ingest_feed feed run, and the WFS stock alert read."""
 from __future__ import annotations
 
 import logging
@@ -34,4 +34,19 @@ def ingest_feed_task(self, supplier: str, source: dict) -> str:
             log.info("ingest %s skipped: another run holds the lock", supplier)
             return "skipped: already running"
         raise
+    return "done"
+
+
+@shared_task(
+    name="catalog.wfs_alerts",
+    autoretry_for=TRANSIENT,
+    retry_backoff=30,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=5,
+)
+def wfs_alerts_task(options: dict) -> str:
+    """One WFS read. `options` holds the command's own options, for example {"lots": "feeds/lots.csv"}. Reading twice is safe:
+    a problem is one row however often it is found. The client retries Walmart's own throttling and dropped connections."""
+    call_command("wfs_alerts", **options)
     return "done"

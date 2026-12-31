@@ -92,6 +92,16 @@ python manage.py createsuperuser
 python manage.py runserver                             # then http://localhost:8000/wholesale/
 ```
 
+## WFS stock alerts
+
+`wfs_alerts` reads a seller's Walmart Fulfillment Services shipments, stock and monthly reconciliation report and lists what needs action: short or over received after a shipment closes, damaged or lost units, lots expiring (from the seller's own lot sheet, since these responses carry no dates) and counts that do not add up. Each alert names the SKU, the numbers and what to do, is stored once however often it is read, and can be marked handled. It reads only, and can run daily on Celery beat.
+
+Written from Walmart's developer documentation and tested against the local stand-in with sample data, not against a seller account. The calls, the rules and what to check on a real account are in [docs/wfs-alerts.md](docs/wfs-alerts.md).
+
+![The alerts page: open alerts with problem, SKU, units, what was found, what to do and a Mark handled button](docs/wfs-alerts.png)
+
+*The real page on the sample data: `python manage.py wfs_demo`, then `/wholesale/alerts/`.*
+
 ## Public source crawler
 
 `crawl/` is a Scrapy project that reads public sources into Postgres, JSON lines and CSV. Its spiders are `news_rss` (RSS 2.0 and Atom with `rel="next"` paging), `forum_threads`, `reviews` (schema.org microdata) and `reddit_listing` (Reddit's official OAuth API, never its pages). Notes per spider and the rest are on [the crawler page](docs/crawl.md). `apify_actor` and `firecrawl_scrape` hand a page to Apify or Firecrawl.
@@ -132,13 +142,13 @@ Then `python manage.py runserver` and, for example, `curl "localhost:8000/api/pa
 ## Tests
 
 ```bash
-python -m pytest tests/ -o addopts=""      # 1,348 tests, about 8 minutes, needs Postgres on 5434, Meilisearch on 7701 and, for one test that starts a real worker, Redis on 6381
-python tools/mutation_check.py             # 388 guards, over 20 minutes, edits source in place: run it in a copy (--help)
+python -m pytest tests/ -o addopts=""      # 1,453 tests, about 9 minutes, needs Postgres on 5434, Meilisearch on 7701 and, for one test that starts a real worker, Redis on 6381
+python tools/mutation_check.py             # 410 guards, over 20 minutes, edits source in place: run it in a copy (--help)
 ```
 
 The database tests use the compose Postgres and create their own `test_camlobe` database. The search tests skip when Meilisearch is down, and the CI workflow starts both.
 
-1,348 tests passed in a full run on 2027-01-01 ([output](docs/test-runs/2027-01-01-pytest.txt)). All 323 mutation guards of 2026-10-26 were killed in a full run that day, and the 45 wholesale guards were all killed on 2026-12-31. Run outputs are in [docs/tests.md](docs/tests.md).
+1,453 tests passed on 2027-01-01, the whole suite in consecutive parts ([output](docs/test-runs/2027-01-01-pytest-wfs.txt)). All 323 mutation guards of 2026-10-26 were killed in a full run that day, the 45 wholesale guards on 2026-12-31 and the 22 stock alert guards on 2027-01-01. Run outputs are in [docs/tests.md](docs/tests.md).
 
 ## Register: what ran and what did not
 

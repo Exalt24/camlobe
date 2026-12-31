@@ -86,3 +86,5 @@ CELERY_TASK_TIME_LIMIT = 60 * 60
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # {"<name>": {"supplier": "<code>", "source": {"file": "<path>"}, "crontab": "0 3 * * *"}}: set from the environment as JSON.
 CAMLOBE_FEED_SCHEDULE = json.loads(os.environ.get("CAMLOBE_FEED_SCHEDULE", "{}"))
+# {"crontab": "0 16 * * *", "options": {"lots": "<path>"}} runs the WFS stock alert read on beat (docs/wfs-alerts.md).
+CAMLOBE_WFS_SCHEDULE = json.loads(os.environ.get("CAMLOBE_WFS_SCHEDULE", "{}"))

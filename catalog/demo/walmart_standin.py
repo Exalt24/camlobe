@@ -1,8 +1,9 @@
-"""A local stand-in for the two Walmart endpoints the client calls, written from the developer documentation.
+"""A local stand-in for the Walmart endpoints the clients call, written from the developer documentation.
 
 It checks what the documentation says is required (Basic auth on the token call, the WM_ headers, a live access token),
-limits item search with a token bucket and reports it in the response headers, answers `{}` when nothing matches, and can
-fail every Nth search on request. It is not Walmart: real answers, real limits and real refusals will differ.
+limits reads with a token bucket and reports it in the response headers, answers `{}` when no item matches, and can
+fail every Nth search on request. Given `wfs` data it also serves the inbound shipment, shipment item, WFS inventory and
+reconciliation report calls. It is not Walmart: real answers, real limits and real refusals will differ.
 """
 from __future__ import annotations
 
@@ -21,6 +22,11 @@ from ..wholesale.walmart import SERVICE_NAME
 
 CLIENT_ID, CLIENT_SECRET = "standin-client", "standin-secret"  # not credentials: the stand-in's fixed pair
 SEARCH_RESULTS = 10
+SEARCH_PATH = "/v3/items/walmart/search"
+SHIPMENTS_PATH = "/v3/fulfillment/inbound-shipments"
+ITEMS_PATH = "/v3/fulfillment/inbound-shipment-items"
+INVENTORY_PATH = "/v3/wfs/inventory"
+REPORT_PATH = "/v3/report/wfs/inventoryReconciliationReport"
 
 
 def _words(text: str) -> set[str]:
@@ -30,8 +36,11 @@ def _words(text: str) -> set[str]:
 class Standin:
     def __init__(
         self, items: list[dict], per_minute: float = 200, capacity: int | None = None, host: str = "127.0.0.1", port: int = 0,
-        fail_every: int = 0, token_lifetime: int = 900, clock=time.time,
+        fail_every: int = 0, token_lifetime: int = 900, clock=time.time, wfs: dict | None = None, max_page: int = 300,
     ):
+        self.wfs, self.max_page = wfs, max_page
+        self.seen: list[tuple[str, dict]] = []  # (path, query) of every authorised read
+        self.last_headers: dict[str, str] = {}
         self.by_gtin: dict[str, list[dict]] = defaultdict(list)
         self.index: dict[str, set[int]] = defaultdict(set)
         self.items = []
@@ -86,6 +95,21 @@ class Standin:
             next_at = now + max(0.0, 1 - (self.tokens % 1 if self.tokens >= 1 else self.tokens)) / self.rate
             return allowed, int(self.tokens), next_at
 
+    def wfs_page(self, path: str, params: dict[str, str]) -> dict:
+        """One page of a WFS list, in the documented envelope."""
+        offset = int(params.get("offset", 0))
+        limit = min(int(params.get("limit", 10)), self.max_page)
+        if path == SHIPMENTS_PATH:
+            since = params.get("fromCreateDate", "")
+            rows = [r for r in self.wfs["shipments"] if r["createdDate"] >= since[:10]]
+        elif path == ITEMS_PATH:
+            rows = self.wfs["shipment_items"].get(params.get("shipmentId", ""), [])
+        else:
+            rows = self.wfs["inventory"]
+        headers = {"offset": offset, "limit": limit, "totalCount": len(rows)}
+        page = rows[offset:offset + limit]
+        return {"status": "OK", "headers": headers, "payload": {"inventory": page} if path == INVENTORY_PATH else page}
+
     def find(self, params: dict[str, str]) -> list[dict]:
         if "upc" in params:
             return self.by_gtin.get(params["upc"].zfill(14), [])
@@ -108,11 +132,12 @@ def _handler(standin: Standin):
         def log_message(self, *args):
             pass
 
-        def answer(self, status: int, body: dict, headers: dict | None = None) -> None:
-            data = json.dumps(body).encode()
+        def answer(self, status: int, body: dict | str, headers: dict | None = None) -> None:
+            is_file = isinstance(body, str)
+            data = body.encode() if is_file else json.dumps(body).encode()
             standin.stats[f"status_{status}"] += 1
             self.send_response(status)
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", "application/octet-stream" if is_file else "application/json")
             self.send_header("Content-Length", str(len(data)))
             for name, value in (headers or {}).items():
                 self.send_header(name, value)
@@ -138,9 +163,11 @@ def _handler(standin: Standin):
 
         def do_GET(self):
             url = urlsplit(self.path)
-            if url.path != "/v3/items/walmart/search":
+            wfs_paths = (SHIPMENTS_PATH, ITEMS_PATH, INVENTORY_PATH, REPORT_PATH) if standin.wfs is not None else ()
+            if url.path != SEARCH_PATH and url.path not in wfs_paths:
                 return self.answer(404, {"error": [{"code": "NOT_FOUND"}]})
-            standin.stats["search_requests"] += 1
+            counter = "search_requests" if url.path == SEARCH_PATH else "read_requests"
+            standin.stats[counter] += 1
             if standin.clock() >= standin.issued.get(self.headers.get("WM_SEC.ACCESS_TOKEN", ""), 0):
                 return self.answer(401, {"error": [{"code": "UNAUTHORIZED"}]})
             if self.missing_headers():
@@ -149,9 +176,20 @@ def _handler(standin: Standin):
             limit = {"x-current-token-count": str(left), "x-next-replenishment-time": str(int(next_at * 1000))}
             if not allowed:
                 return self.answer(429, {"error": [{"code": "REQUEST_THRESHOLD_VIOLATED"}]}, limit)
-            if standin.fail_every and standin.stats["search_requests"] % standin.fail_every == 0:
+            if standin.fail_every and standin.stats[counter] % standin.fail_every == 0:
                 return self.answer(503, {"error": [{"code": "SERVICE_UNAVAILABLE"}]}, limit)
             params = {k: v[0] for k, v in parse_qs(url.query).items()}
+            standin.seen.append((url.path, params))
+            standin.last_headers = dict(self.headers.items())
+            if url.path == REPORT_PATH:
+                if self.headers.get("WM_GLOBAL_VERSION") != "3.1" or not self.headers.get("WM_MARKET"):
+                    return self.answer(400, {"error": [{"code": "MISSING_HEADER"}]}, limit)
+                report = standin.wfs["reconciliation"].get(params.get("monthYear", ""))
+                if report is None:
+                    return self.answer(404, {"error": [{"code": "NOT_FOUND"}]}, limit)
+                return self.answer(200, report, limit)
+            if url.path != SEARCH_PATH:
+                return self.answer(200, standin.wfs_page(url.path, params), limit)
             if not {"query", "upc", "gtin", "ean"} & set(params):
                 return self.answer(400, {"error": [{"code": "MISSING_REQUEST_PARAM.GMP_ITEM_QUERY_API"}]}, limit)
             found = standin.find(params)

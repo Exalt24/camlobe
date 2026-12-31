@@ -1,0 +1,28 @@
+{% extends "wholesale/base.html" %}
+{% block title %}Camlobe stock alerts{% endblock %}
+{% block body %}
+<h1>WFS stock alerts</h1>
+<p>Problems with stock at Walmart Fulfillment Services, each listed once however often it is read. A handled alert opens again if its number grows or an expiry comes closer to a cut-off.
+ {% if accounts %}Read from {{ accounts|join:" and " }}, last seen {{ last_read|date:"Y-m-d H:i" }} UTC.{% endif %}</p>
+<nav>
+ {% for key, label, count in states %}<a {% if key == state %}class="here"{% endif %} href="?show={{ key }}">{{ label }} ({{ count }})</a>{% endfor %}
+</nav>
+<div class="wrap"><table>
+ <tr><th>problem</th><th>SKU</th><th>units</th><th>what was found</th><th>what to do</th><th>first seen</th><th>{% if state == "cleared" %}cleared{% else %}handled{% endif %}</th></tr>
+ {% for alert in page %}
+ <tr><td>{{ alert.get_kind_display }}{% if alert.shipment_id %}<span class="note">shipment {{ alert.shipment_id }}</span>{% endif %}{% if alert.lot %}<span class="note">lot {{ alert.lot }}</span>{% endif %}{% if alert.period %}<span class="note">report for {{ alert.period }}</span>{% endif %}</td>
+  <td class="keep">{{ alert.sku }}{% if accounts|length > 1 %}<span class="note">{{ alert.account }}</span>{% endif %}</td><td class="num"><strong>{{ alert.units }}</strong></td>
+  <td>{{ alert.message }}{% if alert.handled_units and not alert.handled_at %}<span class="warn">handled before at {{ alert.handled_units }} units</span>{% endif %}</td>
+  <td>{{ alert.action }}</td><td class="keep">{{ alert.first_seen|date:"Y-m-d" }}</td>
+  <td>{% if state == "cleared" %}{{ alert.cleared_at|date:"Y-m-d" }}<span class="note">a later read no longer showed it</span>
+   {% elif alert.handled_at %}by {{ alert.handled_by.get_username }} on {{ alert.handled_at|date:"Y-m-d" }}
+    <form method="post" action="{% url 'wholesale-alert-reopen' alert.pk %}">{% csrf_token %}<input type="hidden" name="show" value="{{ state }}"><input type="hidden" name="page" value="{{ page.number }}"><button>Reopen</button></form>
+   {% else %}<form method="post" action="{% url 'wholesale-alert-handle' alert.pk %}">{% csrf_token %}<input type="hidden" name="show" value="{{ state }}"><input type="hidden" name="page" value="{{ page.number }}"><input type="hidden" name="units" value="{{ alert.units }}"><button class="yes keep">Mark handled</button></form>{% endif %}</td></tr>
+ {% empty %}<tr><td colspan="7">{% if state == "open" %}No open alert. Try: python manage.py wfs_demo{% else %}Nothing here.{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% if page.paginator.num_pages > 1 %}
+<nav>{% if page.has_previous %}<a href="?show={{ state }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+ <span>page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+ {% if page.has_next %}<a href="?show={{ state }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}</nav>
+{% endif %}
+{% endblock %}

@@ -30,9 +30,17 @@ Nothing is scheduled by default. Set `CAMLOBE_FEED_SCHEDULE` to JSON and beat ru
 {"redline-nightly": {"supplier": "redline", "source": {"file": "feeds/redline.csv"}, "crontab": "0 3 * * *"}}
 ```
 
+## The WFS stock read
+
+`catalog.wfs_alerts` runs the `wfs_alerts` command ([WFS alerts](wfs-alerts.md)). A dropped database connection is retried as above; a refused Walmart call is not, since the client has already waited out throttling and retried. Set `CAMLOBE_WFS_SCHEDULE` to have beat run it, and give the worker `WALMART_CLIENT_ID` and `WALMART_CLIENT_SECRET`:
+
+```json
+{"crontab": "0 16 * * *", "options": {"lots": "feeds/lots.csv"}}
+```
+
 ## What the tests prove
 
-`tests/test_tasks.py` has seven tests: a run stores the feed and a second run changes nothing, a lost lock steps aside, another command error fails without a retry, a dropped connection is retried until it works, the retry and acknowledgement settings are the ones above, the schedule comes from the environment, and a real worker on a real Redis picks a job up and writes the rows. Five changes to `catalog/tasks.py` (the lock check removed, the retry list emptied, retries set to zero, the command not called, every command error swallowed) each broke at least one of them.
+`tests/test_tasks.py` has seven tests for the feed task: a run stores the feed and a second run changes nothing, a lost lock steps aside, another command error fails without a retry, a dropped connection is retried until it works, the retry and acknowledgement settings are the ones above, the schedule comes from the environment, and a real worker on a real Redis picks a job up and writes the rows. Three more cover the WFS read: the command gets its options, a lost database is retried and a refused call is not, and it is scheduled only when asked. Five changes to `catalog/tasks.py` (the lock check removed, the retry list emptied, retries set to zero, the command not called, every command error swallowed) each broke at least one of them.
 
 ## The feed runs page
 

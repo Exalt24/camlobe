@@ -8,14 +8,14 @@
  nav .here{font-weight:600;color:#1a1a1a;text-decoration:none;border-bottom:2px solid #14539a}
  .wrap{overflow-x:auto} table{border-collapse:collapse;width:100%;background:#fff}
  th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top} th{background:#f0f0f0;white-space:nowrap}
- td.num{text-align:right;white-space:nowrap} .note{color:#555;font-size:12px;display:block}
+ td.num{text-align:right;white-space:nowrap} .keep{white-space:nowrap} .note{color:#555;font-size:12px;display:block}
  .warn{color:#8a5a00;font-size:12px;display:block} form{display:inline;margin:0}
  button{font:inherit;padding:3px 10px;cursor:pointer;border:1px solid #888;border-radius:4px;background:#fff}
  button.yes{border-color:#176b2c;color:#176b2c} button.no{border-color:#a11;color:#a11}
  label{display:block;margin:0 0 8px} input{font:inherit;padding:4px}
 </style></head><body>
 {% if user.is_authenticated %}
-<nav><a href="{% url 'wholesale-runs' %}">All runs</a><span class="note">signed in as {{ user.get_username }}</span>
+<nav><a href="{% url 'wholesale-runs' %}">All runs</a><a href="{% url 'wholesale-alerts' %}">WFS stock alerts</a><span class="note">signed in as {{ user.get_username }}</span>
  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form></nav>
 {% endif %}
 {% block body %}{% endblock %}

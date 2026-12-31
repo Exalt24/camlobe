@@ -137,20 +137,25 @@ class WalmartClient:
         self._token_expires = self.clock() + lifetime
         return self._token
 
-    def search(self, **params: str) -> list[dict]:
-        """Items for `upc=`, `gtin=` or `query=`. An empty list when the catalog has none."""
+    def get(self, counter: str, what: str, path: str, params, extra: dict[str, str] | None = None) -> requests.Response:
+        """An authorised GET that answered 200. A 401 gets one new token; anything else but 200 raises."""
         for refreshed in (False, True):
             token = self.token()
             response = self._send(
-                "search_requests", "item search", "GET", "/v3/items/walmart/search",
-                lambda: {**self._headers(), "WM_SEC.ACCESS_TOKEN": token}, params=params,
+                counter, what, "GET", path,
+                lambda: {**self._headers(), "WM_SEC.ACCESS_TOKEN": token, **(extra or {})}, params=params,
             )
             if response.status_code == 401 and not refreshed:  # revoked or expired early: one new token, then give up
                 self._token = ""
                 continue
             break
         if response.status_code != 200:
-            raise WalmartError(f"item search: HTTP {response.status_code}", status=response.status_code)
+            raise WalmartError(f"{what}: HTTP {response.status_code}", status=response.status_code)
+        return response
+
+    def search(self, **params: str) -> list[dict]:
+        """Items for `upc=`, `gtin=` or `query=`. An empty list when the catalog has none."""
+        response = self.get("search_requests", "item search", "/v3/items/walmart/search", params)
         try:
             body = response.json()
             items = body.get("items", [])

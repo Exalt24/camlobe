@@ -15,7 +15,7 @@ from django.db import OperationalError, connection
 
 from catalog import tasks
 from catalog.models import PartSource, PipelineRun, RawPart
-from catalog.tasks import LOCKED, TRANSIENT, ingest_feed_task
+from catalog.tasks import LOCKED, TRANSIENT, ingest_feed_task, wfs_alerts_task
 
 from .helpers import row, write_csv
 
@@ -91,6 +91,49 @@ def test_the_schedule_comes_from_the_environment_and_nothing_is_scheduled_by_def
     settings.CAMLOBE_FEED_SCHEDULE = {"acme-nightly": {"supplier": "acme", "source": {"file": "feeds/acme.csv"}, "crontab": "0 3 * * *"}}
     schedule_feeds(app)
     assert list(app.conf.beat_schedule) == ["acme-nightly"]
+
+
+def test_the_wfs_read_task_runs_the_command_with_its_options(monkeypatch):
+    calls = []
+    monkeypatch.setattr(tasks, "call_command", lambda *a, **k: calls.append((a, k)))
+    assert wfs_alerts_task.apply(args=[{"lots": "lots.csv"}]).get() == "done"
+    assert calls == [(("wfs_alerts",), {"lots": "lots.csv"})]
+
+
+def test_a_wfs_read_that_loses_the_database_is_retried_and_a_refused_one_is_not(monkeypatch):
+    from django.core.management.base import CommandError
+
+    calls = []
+
+    def fail(error):
+        def run(*a, **k):
+            calls.append(1)
+            raise error
+
+        return run
+
+    monkeypatch.setattr(wfs_alerts_task, "retry_backoff", 0)
+    monkeypatch.setattr(tasks, "call_command", fail(OperationalError("gone")))
+    assert wfs_alerts_task.apply(args=[{}]).failed() and len(calls) == wfs_alerts_task.max_retries + 1
+    calls.clear()
+    monkeypatch.setattr(tasks, "call_command", fail(CommandError("item search: HTTP 401")))
+    assert wfs_alerts_task.apply(args=[{}]).failed() and len(calls) == 1
+
+
+def test_the_wfs_read_is_scheduled_only_when_the_environment_asks(settings):
+    from celery import Celery
+
+    from config.celery import schedule_feeds
+
+    app = Celery("t", set_as_current=False)
+    app.conf.beat_schedule = {}
+    settings.CAMLOBE_FEED_SCHEDULE, settings.CAMLOBE_WFS_SCHEDULE = {}, {}
+    schedule_feeds(app)
+    assert app.conf.beat_schedule == {}
+    settings.CAMLOBE_WFS_SCHEDULE = {"crontab": "0 16 * * *", "options": {"lots": "feeds/lots.csv"}}
+    schedule_feeds(app)
+    assert list(app.conf.beat_schedule) == ["wfs-alerts"]
+    assert app.conf.beat_schedule["wfs-alerts"]["args"] == ({"lots": "feeds/lots.csv"},)
 
 
 def redis_up() -> bool:

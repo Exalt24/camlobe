@@ -13,8 +13,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path, reverse
 from django.views.decorators.http import require_POST
 
-from ..models import WholesaleLine, WholesaleRun
-from . import approval
+from ..models import StockAlert, WholesaleLine, WholesaleRun
+from . import alerts, approval
 
 PAGE_SIZE = 50
 OVERVIEW_ROWS = 5
@@ -102,7 +102,57 @@ def purchase_list(request, pk: int):
     return response
 
 
+ALERT_STATES = {
+    "open": ("Open", Q(handled_at__isnull=True, cleared_at__isnull=True)),
+    "handled": ("Handled", Q(handled_at__isnull=False, cleared_at__isnull=True)),
+    "cleared": ("Cleared", Q(cleared_at__isnull=False)),
+}
+
+
+@login_required
+def stock_alerts(request):
+    state = request.GET.get("show", "open")
+    if state not in ALERT_STATES:
+        state = "open"
+    rows = StockAlert.objects.filter(ALERT_STATES[state][1]).select_related("handled_by").order_by("kind", "-units", "sku", "pk")
+    latest = StockAlert.objects.order_by("-last_seen").first()
+    return render(request, "wholesale/alerts.html", {
+        "state": state, "page": Paginator(rows, PAGE_SIZE).get_page(request.GET.get("page")),
+        "states": [(key, label, StockAlert.objects.filter(where).count()) for key, (label, where) in ALERT_STATES.items()],
+        "accounts": sorted(StockAlert.objects.values_list("account", flat=True).distinct()),
+        "last_read": latest.last_seen if latest else None,
+    })
+
+
+def _alert_action(request, alert_id: int, action):
+    get_object_or_404(StockAlert, pk=alert_id)
+    try:
+        action()
+    except alerts.NotAllowed as exc:
+        return HttpResponse(f"{exc}. Go back and reload the page.", status=409, content_type="text/plain; charset=utf-8")
+    query = urlencode({"show": request.POST.get("show", "open"), "page": request.POST.get("page", "1")})
+    return redirect(reverse("wholesale-alerts") + "?" + query)
+
+
+@require_POST
+@login_required
+def alert_handle(request, alert_id: int):
+    units = request.POST.get("units", "")
+    if not units.isdigit():
+        return HttpResponseBadRequest("say how many units the page showed")
+    return _alert_action(request, alert_id, lambda: alerts.handle(alert_id, request.user, int(units)))
+
+
+@require_POST
+@login_required
+def alert_reopen(request, alert_id: int):
+    return _alert_action(request, alert_id, lambda: alerts.reopen(alert_id))
+
+
 urlpatterns = [
+    path("alerts/", stock_alerts, name="wholesale-alerts"),
+    path("alerts/<int:alert_id>/handle/", alert_handle, name="wholesale-alert-handle"),
+    path("alerts/<int:alert_id>/reopen/", alert_reopen, name="wholesale-alert-reopen"),
     path("", runs, name="wholesale-runs"),
     path("<int:pk>/", run_detail, name="wholesale-run"),
     path("<int:pk>/purchase-list.csv", purchase_list, name="wholesale-purchase-list"),
