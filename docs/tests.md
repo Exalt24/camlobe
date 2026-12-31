@@ -7,3 +7,9 @@
 - Seeded random worlds (`tests/test_pipeline_simulation.py`): 24 worlds are run clean and again with injected failures. The two end states must be identical by content.
 - A real process is killed mid ingest (`test_a_process_killed_mid_run_leaves_a_consistent_checkpoint_and_the_rerun_finishes`) and the rerun finishes the file.
 - Mutation harness (`tools/mutation_check.py`, 388 guards, edits source in place so run it in a copy). The 323 there were on 2026-10-26 were all killed in a full run by someone else on 2026-10-26, after the third scraper output round, in 1,037 s ([output](test-runs/2026-10-26-mutation-full-after-third-round.txt)). 93 derive their edit from the syntax tree with `tools/mutate_ast.py` and 230 are text pairs. The history of earlier runs, a survivor that a hand written test now kills and the two weaker guards are in [MUTATION.md](MUTATION.md).
+
+## More that was hard
+
+- **A blank column nobody had read.** Scrapy 2.20 no longer passes the spider to `process_item`, so the `run_id` of every stored row was empty. It showed in the CSV of the first real run, not in a test. It is now read from the crawler, and a test asserts that every row names its run ([more](crawl.md#what-was-hard-in-the-crawler)).
+- **Rows re read after a gap.** A paged source whose page 2 fails keeps its checkpoint at the gap. The pages after it are read again on the next run. A row is unchanged only when it equals the newest stored version of its part (a key that exists proves nothing about that). The generated tests in `tests/test_output_round_3.py` pin it.
+- **A mutation harness that edited nothing.** Two guards that span several lines in files with CRLF line endings were never edited. Their mutants were reported as survivors that were not real. The harness now matches on LF text. It refuses to report a mutation that changed nothing. <!-- NEG-OK: bug story -->

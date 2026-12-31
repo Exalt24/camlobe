@@ -55,7 +55,7 @@ Feed adapters sit behind one interface: [feeds](docs/feeds.md). They are a local
 
 ## Measured
 
-Windows 11 desktop, Docker Postgres 17 on localhost, one process. Counts and timings are from the saved runs below.
+Windows 11, Docker Postgres 17, one process.
 
 | Run | Raw rows | Parts | Listed by 2 or more suppliers | Review queue | Ingest per file | Normalise | Match |
 |---|---|---|---|---|---|---|---|
@@ -70,15 +70,7 @@ Windows 11 desktop, Docker Postgres 17 on localhost, one process. Counts and tim
 
 ## MongoDB copy of the catalog
 
-`catalog/docstore.py` copies the catalog into MongoDB with pymongo, one document per part, beside Postgres. A part embeds its supplier listings and its vehicle fitments, and raw rows stay in Postgres. Indexes are compound, multikey, partial (it answers the price spread report alone) and TTL. The report is an aggregation that a test checks against SQL ([design and limits](docs/docstore.md)).
-
-On the 19,098 parts of the 20,000 part demo, 200 brand plus number prefix lookups took a median of 0.72 ms with the index and 4.29 ms as a collection scan, best of three per lookup. One lookup examined 1 document with the index and 19,098 as a scan. A second sync inserted 0 and modified 0 ([run output](docs/test-runs/2026-12-15-docstore-run.txt)). One process, MongoDB 8.3.18 in Docker on the same machine.
-
-```bash
-docker compose up -d --wait mongo          # MongoDB 8 on 27018
-python manage.py sync_docstore --report --bench 200
-python -m pytest tests/test_docstore.py -o addopts=""    # 7 tests, about 5 s, skipped when MongoDB is down
-```
+`python manage.py sync_docstore` copies the catalog into MongoDB, one document per part, beside Postgres. Lookups by brand and part number took a median of 0.72 ms with the index and 4.29 ms as a collection scan ([run output](docs/test-runs/2026-12-15-docstore-run.txt), [design and limits](docs/docstore.md)).
 
 ## Wholesale catalog analyzer
 
@@ -88,11 +80,11 @@ The Walmart API client (token, item search by UPC or GTIN, rate limit headers, r
 
 A model is asked only whether two held titles name the same product, and its answer is advice beside the row. The arithmetic is not given to a model, because fees and ROI are exact rules that must give the same answer every run and are each checked by a test. On 60 labelled pairs `gemini-3.5-flash-lite` got 58 right, with one false "same" ([output](docs/test-runs/2026-12-31-wholesale-model-eval.txt)).
 
-A generated catalog of 50,000 rows ran in 58.3 s with 43,572 item searches against the stand-in with its limit raised, and in 15.6 s with 0 searches from the cache ([output](docs/test-runs/2026-12-31-wholesale-50k.txt)). At Walmart's documented 200 searches a minute those calls would take about 217 minutes. A 600 row run held to that limit finished with no 429 ([output](docs/test-runs/2026-12-31-wholesale-paced-200-a-minute.txt)). Rules, fee sources and limits are in [docs/wholesale.md](docs/wholesale.md).
+A generated 50,000 row catalog ran in 58.3 s against the stand-in with its limit raised, and in 15.6 s with 0 searches from the cache ([output](docs/test-runs/2026-12-31-wholesale-50k.txt)). At Walmart's documented 200 searches a minute the first pass would take about 217 minutes. Rules, fee sources and limits are in [docs/wholesale.md](docs/wholesale.md).
 
 ![The run page: a shortlist with landed cost, fees, profit, ROI and cash at risk and one row approved, a needs review list with the model's advice beside each pair, and excluded rows with their reasons](docs/wholesale-run.png)
 
-*A screenshot of the real page on a generated 2,000 row catalog.*
+*The real page on a generated 2,000 row catalog.*
 
 ```bash
 python manage.py wholesale_demo --rows 2000 --repeat   # generate, run against the stand-in, run again from the cache
@@ -104,23 +96,22 @@ python manage.py runserver                             # then http://localhost:8
 
 `crawl/` is a Scrapy project that reads public sources into Postgres, JSON lines and CSV. Its spiders are `news_rss` (RSS 2.0 and Atom with `rel="next"` paging), `forum_threads`, `reviews` (schema.org microdata) and `reddit_listing` (Reddit's official OAuth API, never its pages). Notes per spider and the rest are on [the crawler page](docs/crawl.md). `apify_actor` and `firecrawl_scrape` hand a page to Apify or Firecrawl.
 
-An item pipeline cleans, tags, dedupes and stores. A mention is stored once whether it repeats in a run, returns on a later run, carries a tracking parameter or is the same text at another address. The crawler obeys robots.txt, waits 2 s with jitter plus AutoThrottle, retries a 429 or 5xx three times, holds for `Retry-After` and ends the run on a 403. `python -m publicsources.healthcheck` exits 1 and writes an `ALERT` line when a source parsed nothing, matched no known layout, was blocked or went stale. Cron and systemd files in `crawl/deploy` run it every six hours; tests check them and they were not installed here.
+An item pipeline cleans, tags, dedupes and stores each mention once. The crawler obeys robots.txt, waits between requests, holds for `Retry-After` and stops on a 403, and a health check raises an alert when a source goes quiet ([details](docs/crawl.md)).
 
-On the saved run against a local stand-in server three sources parsed 15 rows and stored 13, and a second pass stored 0 ([output](docs/test-runs/2026-12-01-crawl-run.txt)). `cd crawl && python -m pytest` runs 207 tests ([output](docs/test-runs/2026-12-01-crawl-pytest-with-adapters.txt)). `python tests/mutation_controls.py` breaks the crawler 36 ways and all 36 turn a test red ([output](docs/test-runs/2026-12-01-crawl-mutation-with-adapters.txt)). The feed, forum, review and Reddit spiders ran against stand-ins written from the real page shapes: no live site was read and Reddit was never called.
+The saved run stored 13 of 15 parsed rows and a second pass stored 0 ([output](docs/test-runs/2026-12-01-crawl-run.txt)); 207 tests cover it. The feed, forum, review and Reddit spiders ran against stand-ins written from the real page shapes: no live site was read.
 
 Two optional stages add video metadata ([notes](docs/crawl/video_details.md)) and a model summary with tags ([notes](docs/crawl/llm_tags.md)) to a new mention. Apify, Firecrawl, yt-dlp and Groq each ran once on free plans on 2026-12-01 ([outputs](docs/crawl.md#what-ran-and-what-did-not)).
 
 ## What was hard
 
-- **A blank column nobody had read.** Scrapy 2.20 no longer passes the spider to `process_item`, so the `run_id` of every stored row was empty. It showed in the CSV of the first real run, not in a test. It is now read from the crawler, and a test asserts that every row names its run ([more](docs/crawl.md#what-was-hard-in-the-crawler)).
 - **A search setting that hid new parts.** Turning typo tolerance off for part numbers only, per attribute, worked on the first build. It made every part number added afterwards unfindable on Meilisearch 1.12.8. The sync test `test_a_part_added_after_the_build_is_found_by_its_number` caught it. Typo tolerance is now off for the whole index. That also costs typo tolerance on description words.
-- **Rows re read after a gap.** A paged source whose page 2 fails keeps its checkpoint at the gap. The pages after it are read again on the next run. A row is unchanged only when it equals the newest stored version of its part (a key that exists proves nothing about that). The generated tests in `tests/test_output_round_3.py` pin it.
-- **A mutation harness that edited nothing.** Two guards that span several lines in files with CRLF line endings were never edited. Their mutants were reported as survivors that were not real. The harness now matches on LF text. It refuses to report a mutation that changed nothing. <!-- NEG-OK: bug story -->
 - **A search that missed a quarter of the numbers a supplier prints.** A reviewer who had not seen the code sampled 400 supplier-written numbers. They came from the generator's truth file. 125 found nothing on either backend. The query was normalised with no brand, so `DU-ZR7208` kept its prefix and a Kestrel number lost its real leading zero. A query is now tried in every form a supplier might print, against both backends through one function. The same 400 give 0 misses on both.
+
+Three more (a blank run id column, rows re read after a paging gap, a mutation harness that edited nothing) are in [docs/tests.md](docs/tests.md#more-that-was-hard).
 
 ## Run it
 
-No account or key is needed. Docker, Python 3.13 and Git Bash on Windows 11 are what it was run with.
+No account or key is needed. Run with Docker, Python 3.13 and Git Bash.
 
 ```bash
 docker compose up -d --wait                # Postgres 17 on 5434, Meilisearch on 7701, MongoDB on 27018, Redis on 6381, waits until all are healthy
@@ -130,13 +121,13 @@ python manage.py migrate
 python manage.py run_demo                  # generate, ingest, match, fitment, plans, index, then again (the saved 20,000 part run shows about 25 s of stages plus the index)
 ```
 
-`run_demo` needs an empty database. It prints every stage with its timing and, without `--brief`, ends in a summary that matches the first table above. Windows 11 is the setup it was run on. The macOS and Linux activate line is the standard equivalent.
+`run_demo` needs an empty database. It prints every stage with its timing and, without `--brief`, ends in a summary that matches the first table above.
 
 Then `python manage.py runserver` and, for example, `curl "localhost:8000/api/parts/search/?q=zr%200014%20p"`. The feed runs table is at `localhost:8000/runs/`: an AG Grid page over `/api/feed-runs/`, sortable and filterable, refreshing every few seconds while a run is going.
 
 ![The feed runs page: four runs in AG Grid, three succeeded and one failed on a renamed column, each with its read, written, unchanged and rejected counts](docs/feed-runs-grid.png)
 
-*A screenshot of the real page against the local database after four runs of the sample feeds.*
+*The real page after four runs of the sample feeds.*
 
 ## Tests
 
@@ -147,11 +138,11 @@ python tools/mutation_check.py             # 388 guards, over 20 minutes, edits 
 
 The database tests use the compose Postgres and create their own `test_camlobe` database. The search tests skip when Meilisearch is down, and the CI workflow starts both.
 
-1,348 tests passed in a full run on 2027-01-01 ([output](docs/test-runs/2027-01-01-pytest.txt)). All 323 mutation guards of 2026-10-26 were killed in a full run that day, and the 45 wholesale guards were all killed on 2026-12-31. The run outputs, the earlier counts and the notes on the random worlds, the killed process and the mutation harness are in [docs/tests.md](docs/tests.md).
+1,348 tests passed in a full run on 2027-01-01 ([output](docs/test-runs/2027-01-01-pytest.txt)). All 323 mutation guards of 2026-10-26 were killed in a full run that day, and the 45 wholesale guards were all killed on 2026-12-31. Run outputs are in [docs/tests.md](docs/tests.md).
 
 ## Register: what ran and what did not
 
-Everything ran on Docker on Windows 11, against stand-ins and generated data. The stand-ins are an SFTP server inside the test process, local fake REST, SOAP and shop sites, and sample X12 documents read by my own reader. The data generator's truth file is the matching oracle. The full table of what ran here and what is next to try is in [docs/register.md](docs/register.md).
+Everything ran in Docker on Windows 11, against stand-ins and generated data, and the generator's truth file is the matching oracle. The full table is in [docs/register.md](docs/register.md).
 
 ## Limits
 
