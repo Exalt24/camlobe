@@ -1,0 +1,7 @@
+generated 600 supplier rows in 0.0 s (made-up data)
+
+pass 1: run 5, 600 rows in 104.7 s, stand-in limit 200/min
+  shortlist=151 review=67 excluded=382 (settled from the supplier row alone: 128)
+  matched by barcode=335 by title=14; automatic matches that are wrong: 0 of 349; shortlisted rows with a planted fault: 0
+  API calls: token=1 item search=548 (429=0, retried=0, waited 99.7 s), cache hits=0
+  at the documented 200 item searches a minute these calls take about 2 minutes

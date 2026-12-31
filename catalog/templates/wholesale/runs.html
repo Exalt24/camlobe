@@ -1,0 +1,13 @@
+{% extends "wholesale/base.html" %}
+{% block body %}
+<h1>Wholesale catalog runs</h1>
+<p>One row per supplier catalog analyzed. Open a run to review and approve.</p>
+<div class="wrap"><table>
+ <tr><th>run</th><th>catalog</th><th>status</th><th>started</th><th>rows</th><th>shortlist</th><th>needs review</th><th>excluded</th><th>approved</th><th>fee table</th></tr>
+ {% for run in runs %}
+ <tr><td><a href="{% url 'wholesale-run' run.pk %}">{{ run.pk }}</a></td><td>{{ run.source_ref }}</td><td>{{ run.status }}</td>
+  <td>{{ run.started_at|date:"Y-m-d H:i" }}</td><td class="num">{{ run.rows_read }}</td><td class="num">{{ run.shortlist }}</td>
+  <td class="num">{{ run.review }}</td><td class="num">{{ run.excluded }}</td><td class="num">{{ run.approved }}</td><td>{{ run.fee_version }}</td></tr>
+ {% empty %}<tr><td colspan="10">No run yet. Try: python manage.py wholesale_demo</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

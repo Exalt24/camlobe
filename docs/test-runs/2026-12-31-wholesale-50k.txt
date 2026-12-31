@@ -1,0 +1,12 @@
+generated 50000 supplier rows in 0.6 s (made-up data)
+
+pass 1: run 2, 50000 rows in 58.3 s, stand-in limit 60000/min
+  shortlist=13453 review=5672 excluded=30875 (settled from the supplier row alone: 11508)
+  matched by barcode=27944 by title=1368; automatic matches that are wrong: 0 of 29312; shortlisted rows with a planted fault: 0
+  API calls: token=1 item search=43572 (429=0, retried=0, waited 0.0 s), cache hits=41
+  at the documented 200 item searches a minute these calls take about 217 minutes
+
+pass 2: run 3, 50000 rows in 15.6 s, stand-in limit 60000/min
+  shortlist=13453 review=5672 excluded=30875 (settled from the supplier row alone: 11508)
+  matched by barcode=27944 by title=1368; automatic matches that are wrong: 0 of 29312; shortlisted rows with a planted fault: 0
+  API calls: token=0 item search=0 (429=0, retried=0, waited 0.0 s), cache hits=43613

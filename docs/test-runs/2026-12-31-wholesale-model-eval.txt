@@ -1,0 +1,7 @@
+model gemini-3.5-flash-lite: 60 pairs, 62 calls, 284 s, 0 answers broke the schema
+  labelled same     : said same=29 different=1 unsure=0
+  labelled different: said same=1 different=29 unsure=0
+  correct 58 of 60, unsure 0, wrong 2
+  precision of 'same' 29/30, recall 29/30
+  miss: labelled same, said different: Brightmill Hny Cashew Mix 8 oz | Brightmill Honey Roasted Cashew Trail Mix, 8 oz (The supplier title is for Honey Cashew Mix while the marketplace listing is for Honey Roasted Cashew Trail Mix, which indicates different product variants.)
+  miss: labelled different, said same: Glasswing Storage Bin Lid Clear 12 in | Glasswing Replacement Lid Only for Clear Storage Bin, 12 in (Both listings refer to the 12-inch clear storage bin lid from Glasswing.)

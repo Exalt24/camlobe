@@ -1,0 +1,14 @@
+{% load wholesale_format %}<table>
+ <tr><th>row</th><th>supplier item</th><th>listing</th><th>price</th><th>landed</th><th>referral</th><th>fulfillment</th><th>profit</th><th>ROI</th><th>months of stock</th><th>cash at risk</th><th>approval</th></tr>
+ {% for line in lines %}
+ <tr><td class="num">{{ line.line_no }}</td>
+  <td>{{ line.title }}<span class="note">{{ line.supplier_sku }}, {{ line.units_per_case }} a case at {{ line.case_cost_cents|dollars }}</span></td>
+  <td>{{ line.item_title }}<span class="note">matched by {{ line.match_kind }}</span>{% for warning in line.warnings %}<span class="warn">{{ warning }}</span>{% endfor %}</td>
+  <td class="num">{{ line.price_cents|dollars }}</td><td class="num">{{ line.landed_cents|dollars }}</td><td class="num">{{ line.referral_cents|dollars }}</td>
+  <td class="num">{{ line.fulfillment_cents|dollars }}</td><td class="num"><strong>{{ line.profit_cents|dollars }}</strong></td><td class="num">{{ line.roi|percent }}</td>
+  <td class="num">{{ line.months_of_cover }}<span class="note">paid back in {{ line.months_to_recover }}</span></td><td class="num">{{ line.cash_at_risk_cents|dollars }}</td>
+  <td>{% if line.approved_at %}approved by {{ line.approved_by.get_username }}
+   <form method="post" action="{% url 'wholesale-withdraw' line.pk %}">{% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="page" value="{{ page.number|default:1 }}"><button>Withdraw</button></form>
+   {% else %}<form method="post" action="{% url 'wholesale-approve' line.pk %}">{% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="page" value="{{ page.number|default:1 }}"><button class="yes">Approve</button></form>{% endif %}</td></tr>
+ {% empty %}<tr><td colspan="12">Nothing is shortlisted.</td></tr>{% endfor %}
+</table>

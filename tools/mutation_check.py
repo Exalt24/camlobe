@@ -85,6 +85,17 @@ TARGETS = {
     "requirements": ROOT / "requirements.txt",
     "pagination": ROOT / "catalog" / "api" / "pagination.py",
     "docstore": ROOT / "catalog" / "docstore.py",
+    "wfees": ROOT / "catalog" / "wholesale" / "fees.py",
+    "weconomics": ROOT / "catalog" / "wholesale" / "economics.py",
+    "wgtin": ROOT / "catalog" / "wholesale" / "gtin.py",
+    "wpacks": ROOT / "catalog" / "wholesale" / "packs.py",
+    "wtitles": ROOT / "catalog" / "wholesale" / "titles.py",
+    "wmatch": ROOT / "catalog" / "wholesale" / "match.py",
+    "wpipeline": ROOT / "catalog" / "wholesale" / "pipeline.py",
+    "wapproval": ROOT / "catalog" / "wholesale" / "approval.py",
+    "wwalmart": ROOT / "catalog" / "wholesale" / "walmart.py",
+    "wlookups": ROOT / "catalog" / "wholesale" / "lookups.py",
+    "wllm": ROOT / "catalog" / "wholesale" / "llm.py",
 }
 
 
@@ -177,6 +188,11 @@ SECRETS = "tests/test_secrets_not_stored.py"
 PAGES = "tests/test_scrape_pages.py"
 R3 = "tests/test_output_round_3.py"
 DOC = "tests/test_docstore.py"
+WRULES = "tests/test_wholesale_rules.py"
+WPIPE = "tests/test_wholesale_pipeline.py"
+WPAGES = "tests/test_wholesale_pages.py"
+WCLIENT = "tests/test_wholesale_walmart.py"
+WLLM = "tests/test_wholesale_llm.py"
 
 # the requirement line is read from requirements.txt, never typed here, so a Dependabot bump of its version cannot make this guard lose its text
 _SOCKS_REQUIREMENT = next(
@@ -574,6 +590,53 @@ MUTANTS: list[Mutant] = [
     M("docstore: the TTL index never expires", "docstore", "expireAfterSeconds=SYNC_LOG_DAYS * 86400", "expireAfterSeconds=SYNC_LOG_DAYS * 86400 * 1000", DOC),
     M("docstore: the report sums a count, not the spread", "docstore", '"total_spread_cents": {"$sum": "$spread_cents"}', '"total_spread_cents": {"$sum": 1}', DOC),
     M("docstore: the report reads parts with one offer too", "docstore", '{"$match": {"offer_count": {"$gte": 2}}},', '{"$match": {"offer_count": {"$gte": 1}}},', DOC),
+    M("redact: a decoded form that is almost nothing is kept", "redact", "if form != secret and len(form.strip()) < MIN_PIECE}", "if False}", SECRETS),
+    # the wholesale analyzer: first the money, then what may be matched, listed or approved
+    M("fees: a fee is rounded down", "wfees", "rounding=ROUND_CEILING", 'rounding="ROUND_FLOOR"', WRULES),
+    M("fees: a price on a tier edge takes the next rate", "wfees", "price_cents <= upto", "price_cents < upto", WRULES),
+    M("fees: a portion tier charges the whole price again", "wfees", "total += (top - floor) * Decimal(rate)", "total += top * Decimal(rate)", WRULES),
+    M("fees: the packaging allowance is left off the weight", "wfees", 'return cents_up(weight + Decimal(rules["packaging_lb"]))', "return cents_up(weight)", WRULES),
+    M("fees: dimensional weight is ignored", "wfees", "weight = max(weight, length", "weight = min(weight, length", WRULES),
+    M("fees: the per pound part of a band is dropped", "wfees", 'band["per_lb_cents"] * max(0, shipping_lb - band["over_lb"])', "0", WRULES),
+    M("fees: the low price surcharge is skipped", "wfees", 'fee += extra["low_price_cents"]', "fee += 0", WRULES),
+    M("fees: the hazmat surcharge is skipped", "wfees", 'fee += extra["hazmat_cents"]', "fee += 0", WRULES),
+    M("economics: landed cost forgets prep", "weconomics", "out.landed_cents = goods + inbound + policy.prep_cents_per_listing", "out.landed_cents = goods + inbound", WRULES),
+    M("economics: landed cost forgets inbound freight", "weconomics", "out.landed_cents = goods + inbound + policy.prep_cents_per_listing", "out.landed_cents = goods + policy.prep_cents_per_listing", WRULES),
+    M("economics: the unit cost is the case cost", "weconomics", "* listing_pack) / supply.units_per_case)", "* listing_pack))", WRULES),
+    M("economics: a multipack costs one unit", "weconomics", "supply.case_cost_cents * listing_pack", "supply.case_cost_cents * 1", WRULES),
+    M("economics: profit forgets the referral fee", "weconomics", "price_cents - out.landed_cents - out.referral_cents - out.fulfillment_cents", "price_cents - out.landed_cents - out.fulfillment_cents", WRULES),
+    M("economics: profit forgets the fulfillment fee", "weconomics", "price_cents - out.landed_cents - out.referral_cents - out.fulfillment_cents", "price_cents - out.landed_cents - out.referral_cents", WRULES),
+    M("economics: ROI is over the price, not the cost", "weconomics", "(Decimal(out.profit_cents) / out.landed_cents)", "(Decimal(out.profit_cents) / price_cents)", WRULES),
+    M("economics: cash at risk forgets the cases", "weconomics", "supply.case_cost_cents * policy.min_cases + sellable", "0 + sellable", WRULES),
+    M("economics: the minimum profit is not checked", "weconomics", "if out.profit_cents < policy.min_profit_cents:", "if False:", WRULES),
+    M("economics: the minimum ROI is not checked", "weconomics", "if out.roi is not None and out.roi < policy.min_roi:", "if False:", WRULES),
+    M("economics: the other sellers are ignored", "weconomics", "/ (demand.sellers + 1)", "/ 1", WRULES),
+    M("economics: slow stock is accepted", "weconomics", "if out.months_of_cover > policy.max_months_of_cover:", "if False:", WRULES),
+    M("economics: an order that never pays back is accepted", "weconomics", "if needed is None or needed > sellable:", "if needed is None:", WRULES),
+    M("gtin: a wrong check digit is kept", "wgtin", 'if flag or gtin == "0" * 14:', 'if gtin == "0" * 14:', WRULES),
+    M("gtin: a case code is searched as it stands", "wgtin", "return body + check_digit(body)", 'return ""', WRULES, WPIPE),
+    M("packs: two counts are read as the first one", "wpacks", "found = pattern.fullmatch(text)", "found = pattern.match(text)", WRULES),
+    M("titles: two sizes are not a conflict", "wtitles", "if left != right:", "if False:", WRULES),
+    M("titles: two brands are not a conflict", "wtitles", "if ours.brand and theirs.brand and ours.brand != theirs.brand:", "if False:", WRULES),
+    M("titles: two pack counts are not a conflict", "wtitles", "if ours.pack != theirs.pack:", "if False:", WRULES),
+    M("match: a weak title is matched by itself", "wmatch", "if comparison.score < AUTO_SCORE:", "if False:", WRULES, WPIPE),
+    M("match: a barcode that found nothing is forgotten", "wmatch", "if barcode_missed:", "if False:", WRULES, WPIPE),
+    M("match: a barcode match of another pack is automatic", "wmatch", "if theirs.pack != ours.pack:", "if False:", WRULES, WPIPE),
+    M("pipeline: a supplier multipack is bought once per unit in it", "wpipeline", "per_listing, left = divmod(match.listing_pack, ours)", "per_listing, left = match.listing_pack, 0", WPIPE),
+    M("pipeline: a restricted row is still searched", "wpipeline", "live = [c for c in candidates if not c.reasons]", "live = list(candidates)", WPIPE),
+    M("pipeline: a repeated row is bought twice", "wpipeline", "if first != line_no:", "if False:", WPIPE),
+    M("approval: an excluded line can be approved", "wapproval", "if line.status != WholesaleLine.Status.SHORTLIST:\n        raise", "if False:\n        raise", WPIPE, WPAGES),
+    M("approval: the purchase list holds unapproved lines", "wapproval", "run.lines.filter(approved_at__isnull=False)", "run.lines.filter()", WPIPE, WPAGES),
+    M("approval: a confirmed match skips the buying rules", "wapproval", "WholesaleLine.Status.EXCLUDED if line.held_reasons else WholesaleLine.Status.SHORTLIST", "WholesaleLine.Status.SHORTLIST", WPIPE),
+    M("approval: a hazmat answer is recorded as another product", "wapproval", "if line.match_kind:", "if False:", WPIPE, WPAGES),
+    M("pipeline: a blank hazmat flag goes to the shortlist", "wpipeline", "if policy.hazmat_unstated(found.hazmat):", "if False:", WPIPE),
+    M("approval: a formula from a supplier reaches the spreadsheet", "wapproval", 'return "\'" + text if', "return text if", WPIPE),
+    M("walmart: an empty bucket is not waited out", "wwalmart", 'self._hold_until = refill + MARGIN', "pass", WCLIENT),
+    M("walmart: a 429 is retried at once", "wwalmart", "self._wait(max(wait, self._hold_until - self.clock()) if status == 429 else wait)", "self._wait(wait)", WCLIENT),
+    M("walmart: the delay does not grow", "wwalmart", "self.backoff * 2 ** (attempt - 1)", "self.backoff", WCLIENT),
+    M("walmart: an expiring token is used", "wwalmart", "self.clock() < self._token_expires - TOKEN_MARGIN", "self.clock() < self._token_expires + TOKEN_MARGIN", WCLIENT),
+    M("lookups: an old answer is used for ever", "wlookups", "fetched_at__gte=fresh", "fetched_at__isnull=False", WPIPE),
+    M("llm: a verdict outside the schema is believed", "wllm", "or verdict not in VERDICTS", "", WLLM),
 ]
 
 

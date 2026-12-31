@@ -32,7 +32,7 @@ TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP
     "django.contrib.auth.context_processors.auth",
 ]}}]
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "review-list"
+LOGIN_REDIRECT_URL = "wholesale-runs"
 LOGOUT_REDIRECT_URL = "login"
 SESSION_COOKIE_SAMESITE = "Lax"
 WSGI_APPLICATION = "config.wsgi.application"

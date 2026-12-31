@@ -263,3 +263,106 @@ class SearchIndexState(models.Model):
     rebuild_after_id = models.BigIntegerField(default=0)  # last Part id the rebuild has sent
     docs_sent = models.BigIntegerField(default=0)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class WholesaleRun(models.Model):
+    """One analysis of one supplier catalog, with the fee table and the buying rules it was judged by."""
+
+    class Status(models.TextChoices):
+        RUNNING = "running"
+        SUCCEEDED = "succeeded"
+        FAILED = "failed"
+
+    source_ref = models.CharField(max_length=500)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.RUNNING)
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    fee_version = models.CharField(max_length=60)
+    policy = models.JSONField()
+    rows_read = models.IntegerField(default=0)
+    stats = models.JSONField(default=dict)  # api calls, cache hits, seconds, throttled answers
+    error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+
+class WholesaleLine(models.Model):
+    """One supplier row and what became of it. Only an approved line reaches a purchase list, and only a shortlisted line
+    can be approved (the database refuses anything else)."""
+
+    class Status(models.TextChoices):
+        SHORTLIST = "shortlist"
+        REVIEW = "review"
+        EXCLUDED = "excluded"
+
+    HAZMAT_UNSTATED = "the supplier does not say whether it is hazmat"
+
+    @property
+    def hazmat_open(self) -> bool:
+        """A yes on this line also says the item is not hazmat, so the question put to the person has to say that."""
+        return self.HAZMAT_UNSTATED in self.review_reason
+
+    run = models.ForeignKey(WholesaleRun, on_delete=models.CASCADE, related_name="lines")
+    line_no = models.IntegerField()
+    supplier_sku = models.CharField(max_length=200, blank=True)
+    brand = models.CharField(max_length=200, blank=True)
+    title = models.TextField(blank=True)
+    barcode_raw = models.CharField(max_length=100, blank=True)
+    gtin = models.CharField(max_length=14, blank=True)
+    pack_raw = models.CharField(max_length=100, blank=True)
+    units_per_case = models.IntegerField(null=True)
+    case_cost_cents = models.BigIntegerField(null=True)
+
+    status = models.CharField(max_length=10, choices=Status.choices)
+    reasons = models.JSONField(default=list)  # why it is excluded
+    warnings = models.JSONField(default=list)
+    match_kind = models.CharField(max_length=10, blank=True)  # gtin, title, or confirmed by a person
+    match_score = models.FloatField(null=True)
+    review_reason = models.TextField(blank=True)
+    title_pair = models.BooleanField(default=False)  # held because of a title: the only kind a model is asked about
+    held_reasons = models.JSONField(default=list)  # what would exclude it if a person says the match is right
+
+    item_id = models.CharField(max_length=40, blank=True)
+    item_title = models.TextField(blank=True)
+    item_brand = models.CharField(max_length=200, blank=True)
+    listing_pack = models.IntegerField(default=1)
+    category = models.CharField(max_length=80, blank=True)
+    price_cents = models.BigIntegerField(null=True)
+    landed_cents = models.BigIntegerField(null=True)
+    referral_cents = models.BigIntegerField(null=True)
+    fulfillment_cents = models.BigIntegerField(null=True)
+    profit_cents = models.BigIntegerField(null=True)
+    roi = models.DecimalField(max_digits=12, decimal_places=4, null=True)
+    cash_at_risk_cents = models.BigIntegerField(null=True)
+    units_to_sell = models.IntegerField(null=True)
+    months_of_cover = models.DecimalField(max_digits=12, decimal_places=2, null=True)
+    months_to_recover = models.DecimalField(max_digits=12, decimal_places=2, null=True)
+
+    model_verdict = models.CharField(max_length=10, blank=True)  # same, different, unsure: advice shown to a person
+    model_reason = models.TextField(blank=True)
+    model_name = models.CharField(max_length=60, blank=True)
+
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)  # a person said the reviewed listing is, or is not, the product
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["run", "line_no"], name="one_wholesale_line_per_row"),
+            models.CheckConstraint(
+                condition=Q(approved_at__isnull=True, approved_by__isnull=True)
+                | Q(approved_at__isnull=False, approved_by__isnull=False, status="shortlist"),
+                name="only_a_shortlisted_line_is_approved_by_someone",
+            ),
+        ]
+        indexes = [models.Index(fields=["run", "status", "line_no"], name="wholesale_status_idx")]
+
+
+class MarketLookup(models.Model):
+    """What the item search answered for one barcode or keyword query, kept so it is not asked twice. "Nothing" is kept too."""
+
+    key = models.CharField(max_length=400, unique=True)
+    items = models.JSONField()
+    fetched_at = models.DateTimeField()

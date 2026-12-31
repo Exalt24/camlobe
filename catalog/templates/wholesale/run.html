@@ -1,0 +1,34 @@
+{% extends "wholesale/base.html" %}
+{% block title %}Run {{ run.pk }}: {{ run.source_ref }}{% endblock %}
+{% block body %}
+<h1>Run {{ run.pk }}: {{ run.source_ref }}</h1>
+<p>{{ run.rows_read }} supplier rows, fee table {{ run.fee_version }}, {{ run.stats.search_requests }} item searches. Sales figures are estimates supplied with the catalog.
+ {% if run.status != "succeeded" %}<strong>This run is {{ run.status }}: {{ run.error }}</strong>{% endif %}</p>
+<nav>
+ <a {% if tab == "overview" %}class="here"{% endif %} href="?tab=overview">Overview</a>
+ {% for key, label, count in tabs %}<a {% if key == tab %}class="here"{% endif %} href="?tab={{ key }}">{{ label }} ({{ count }})</a>{% endfor %}
+ <a href="{% url 'wholesale-purchase-list' run.pk %}">Download purchase list ({{ approved }} approved)</a>
+</nav>
+{% if tab == "overview" %}
+<h2>Shortlist <span class="note">best profit first, nothing is bought until a row is approved</span></h2>
+<div class="wrap">{% include "wholesale/_shortlist.html" with lines=sample.shortlist %}</div>
+<p><a href="?tab=shortlist">The whole shortlist</a></p>
+<h2>Needs review <span class="note">never matched automatically</span></h2>
+<div class="wrap">{% include "wholesale/_review.html" with lines=sample.review %}</div>
+<p><a href="?tab=review">Every row waiting for review</a></p>
+<h2>Excluded <span class="note">each with its reasons</span></h2>
+<div class="wrap">{% include "wholesale/_excluded.html" with lines=sample.excluded %}</div>
+<p><a href="?tab=excluded">Every excluded row</a></p>
+{% else %}
+<div class="wrap">
+ {% if tab == "shortlist" %}{% include "wholesale/_shortlist.html" with lines=page %}
+ {% elif tab == "review" %}{% include "wholesale/_review.html" with lines=page %}
+ {% else %}{% include "wholesale/_excluded.html" with lines=page %}{% endif %}
+</div>
+{% if page.paginator.num_pages > 1 %}
+<nav>{% if page.has_previous %}<a href="?tab={{ tab }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+ <span>page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+ {% if page.has_next %}<a href="?tab={{ tab }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}</nav>
+{% endif %}
+{% endif %}
+{% endblock %}

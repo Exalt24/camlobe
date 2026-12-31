@@ -80,6 +80,26 @@ python manage.py sync_docstore --report --bench 200
 python -m pytest tests/test_docstore.py -o addopts=""    # 7 tests, about 5 s, skipped when MongoDB is down
 ```
 
+## Wholesale catalog analyzer
+
+`analyze_catalog` reads a supplier's price list and answers which rows are worth buying to resell on Walmart Marketplace. It checks every UPC, EAN and GTIN check digit, turns `case of 6` or `pk/24` into a unit cost, computes landed cost, referral and fulfillment fees from a versioned fee table, ROI, months of stock and cash at risk, and gives every excluded row its reason. An exact barcode matches by itself; a low-confidence title pair is never matched automatically and goes to a needs review list. Nothing reaches the purchase list until a signed in person approves it.
+
+The Walmart API client (token, item search by UPC or GTIN, rate limit headers, retries with backoff) was written from Walmart's developer documentation and tested against a local stand-in server, not against a Walmart seller account. Catalogs, brands, listings and sales figures are generated sample data.
+
+A model is asked only whether two held titles name the same product, and its answer is advice beside the row. The arithmetic is not given to a model, because fees and ROI are exact rules that must give the same answer every run and are each checked by a test. On 60 labelled pairs `gemini-3.5-flash-lite` got 58 right, with one false "same" ([output](docs/test-runs/2026-12-31-wholesale-model-eval.txt)).
+
+A generated catalog of 50,000 rows ran in 58.3 s with 43,572 item searches against the stand-in with its limit raised, and in 15.6 s with 0 searches from the cache ([output](docs/test-runs/2026-12-31-wholesale-50k.txt)). At Walmart's documented 200 searches a minute those calls would take about 217 minutes. A 600 row run held to that limit finished with no 429 ([output](docs/test-runs/2026-12-31-wholesale-paced-200-a-minute.txt)). Rules, fee sources and limits are in [docs/wholesale.md](docs/wholesale.md).
+
+![The run page: a shortlist with landed cost, fees, profit, ROI and cash at risk and one row approved, a needs review list with the model's advice beside each pair, and excluded rows with their reasons](docs/wholesale-run.png)
+
+*A screenshot of the real page on a generated 2,000 row catalog.*
+
+```bash
+python manage.py wholesale_demo --rows 2000 --repeat   # generate, run against the stand-in, run again from the cache
+python manage.py createsuperuser
+python manage.py runserver                             # then http://localhost:8000/wholesale/
+```
+
 ## Public source crawler
 
 `crawl/` is a Scrapy project that reads public sources into Postgres, JSON lines and CSV. Its spiders are `news_rss` (RSS 2.0 and Atom with `rel="next"` paging), `forum_threads`, `reviews` (schema.org microdata) and `reddit_listing` (Reddit's official OAuth API, never its pages). Notes per spider and the rest are on [the crawler page](docs/crawl.md). `apify_actor` and `firecrawl_scrape` hand a page to Apify or Firecrawl.
@@ -121,13 +141,13 @@ Then `python manage.py runserver` and, for example, `curl "localhost:8000/api/pa
 ## Tests
 
 ```bash
-python -m pytest tests/ -o addopts=""      # 1,025 tests (1,023 in the last full run, two link guard tests came after), about 8 minutes, needs Postgres on 5434, Meilisearch on 7701 and, for one test that starts a real worker, Redis on 6381
-python tools/mutation_check.py             # 323 guards, about 20 minutes, edits source in place: run it in a copy (--help)
+python -m pytest tests/ -o addopts=""      # 1,348 tests, about 8 minutes, needs Postgres on 5434, Meilisearch on 7701 and, for one test that starts a real worker, Redis on 6381
+python tools/mutation_check.py             # 388 guards, over 20 minutes, edits source in place: run it in a copy (--help)
 ```
 
 The database tests use the compose Postgres and create their own `test_camlobe` database. The search tests skip when Meilisearch is down, and the CI workflow starts both.
 
-1,023 tests passed in a full run by someone else on 2026-10-26. All 323 mutation guards were killed in a full run the same day. The run outputs, the earlier counts and the notes on the random worlds, the killed process and the mutation harness are in [docs/tests.md](docs/tests.md).
+1,348 tests passed in a full run on 2027-01-01 ([output](docs/test-runs/2027-01-01-pytest.txt)). All 323 mutation guards of 2026-10-26 were killed in a full run that day, and the 45 wholesale guards were all killed on 2026-12-31. The run outputs, the earlier counts and the notes on the random worlds, the killed process and the mutation harness are in [docs/tests.md](docs/tests.md).
 
 ## Register: what ran and what did not
 
@@ -143,7 +163,7 @@ Everything ran on Docker on Windows 11, against stand-ins and generated data. Th
 
 ## Stack
 
-Python 3.13, Django 5.2, Django REST framework, Scrapy, PostgreSQL 17, MongoDB 8 with pymongo, Meilisearch, Celery with Redis, AG Grid Community, paramiko, zeep, requests with SOCKS support, defusedxml, beautifulsoup4 with lxml, pytest and Hypothesis, Docker Compose, GitHub Actions.
+Python 3.13, Django 6.1, Django REST framework, Scrapy, PostgreSQL 17, MongoDB 8 with pymongo, Meilisearch, Celery with Redis, AG Grid Community, paramiko, zeep, requests with SOCKS support, defusedxml, beautifulsoup4 with lxml, pytest and Hypothesis, Docker Compose, GitHub Actions.
 
 ## License
 

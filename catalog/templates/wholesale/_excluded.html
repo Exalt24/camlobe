@@ -1,0 +1,7 @@
+<table>
+ <tr><th>row</th><th>supplier item</th><th>why it is excluded</th></tr>
+ {% for line in lines %}
+ <tr><td class="num">{{ line.line_no }}</td><td>{{ line.title }}<span class="note">{{ line.supplier_sku }}</span></td>
+  <td>{% for reason in line.reasons %}<div>{{ reason }}</div>{% endfor %}</td></tr>
+ {% empty %}<tr><td colspan="3">Nothing is excluded.</td></tr>{% endfor %}
+</table>

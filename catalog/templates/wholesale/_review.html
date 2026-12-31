@@ -1,0 +1,16 @@
+{% load wholesale_format %}<table>
+ <tr><th>row</th><th>supplier item</th><th>listing offered</th><th>why it is held</th><th>model advice</th><th>if you say yes</th><th>your answer</th></tr>
+ {% for line in lines %}
+ <tr><td class="num">{{ line.line_no }}</td>
+  <td>{{ line.title }}<span class="note">{{ line.brand }}, pack "{{ line.pack_raw }}", barcode {{ line.barcode_raw|default:"none" }}</span></td>
+  <td>{{ line.item_title }}<span class="note">{{ line.item_brand }}{% if line.match_score != None %}, title score {{ line.match_score|floatformat:2 }}{% endif %}</span></td>
+  <td>{{ line.review_reason }}</td>
+  <td>{% if line.model_verdict %}<strong>{{ line.model_verdict }}</strong><span class="note">{{ line.model_reason }} ({{ line.model_name }})</span>{% else %}<span class="note">not asked</span>{% endif %}</td>
+  <td>{% if line.profit_cents != None %}profit {{ line.profit_cents|dollars }}, ROI {{ line.roi|percent }}{% endif %}
+   {% for reason in line.held_reasons %}<span class="warn">{{ reason }}</span>{% empty %}<span class="note">passes the buying rules</span>{% endfor %}</td>
+  <td><form method="post" action="{% url 'wholesale-decide' line.pk %}">{% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="page" value="{{ page.number|default:1 }}">
+   {% if line.match_kind %}<button class="yes" name="same" value="yes">Not hazmat</button> <button class="no" name="same" value="no">Hazmat</button>
+   {% elif line.hazmat_open %}<button class="yes" name="same" value="yes">Same product, not hazmat</button> <button class="no" name="same" value="no">No</button>
+   {% else %}<button class="yes" name="same" value="yes">Same product</button> <button class="no" name="same" value="no">Different</button>{% endif %}</form></td></tr>
+ {% empty %}<tr><td colspan="7">Nothing is waiting for review.</td></tr>{% endfor %}
+</table>

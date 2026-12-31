@@ -17,6 +17,7 @@ The rest of the README's limits. Back to the [README](../README.md#limits).
 - Known limit, not fixed. An index rebuild can crash between the swap and the deletion of the staging index. If it is then resumed, the old index can be put back live. The sync cannot repair it, because it only sends parts whose version is behind. The cure is `rebuild_search_index --restart`.
 - Scraper, not fixed: `rowspan` in a product table, and a price cell with two bare whole amounts split by one space and no currency sign (`12 345` reads as one price, and `$20 $15` is refused). A body that trickles bytes is bounded per socket read and not in total. A SOCKS proxy was only tried against a refused connection, never a working one.
 - The MongoDB copy has its own limits: [docstore](docstore.md#limits).
+- Wholesale analyzer: sales figures are inputs, not estimated. Storage, oversize and return fees are not modelled. Titles are compared in English and units are not converted (`473 ml` against `16 fl oz` goes to a person or is no match). Details are in [wholesale](wholesale.md).
 
 ## What was hard, moved from the README
 

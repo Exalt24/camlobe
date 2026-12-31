@@ -1,0 +1,12 @@
+{
+  "label": "sample values for the made-up catalog: a real seller sets their own",
+  "min_profit_cents": 200,
+  "min_roi": "0.30",
+  "max_months_of_cover": "3",
+  "min_cases": 1,
+  "inbound_cents_per_lb": 60,
+  "prep_cents_per_listing": 50,
+  "gated_brands": ["Northvale", "Quillon"],
+  "blocked_categories": ["Jewelry and Precious Metals", "Appliances - Major"],
+  "hazmat_words": ["aerosol", "lithium", "flammable", "pesticide", "battery", "batteries", "bleach"]
+}

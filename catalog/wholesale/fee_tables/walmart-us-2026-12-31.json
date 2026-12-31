@@ -1,0 +1,60 @@
+{
+  "version": "walmart-us-2026-12-31",
+  "read_on": "2026-12-31",
+  "note": "Rates copied by hand from the two Walmart pages below. A new reading is a new file with a new version; a run records which one it used.",
+  "referral": {
+    "source": "https://marketplace.walmart.com/referral-fees/",
+    "default_category": "Everything Else",
+    "categories": {
+      "Apparel & Accessories": {"mode": "whole", "tiers": [[1500, "0.05"], [2000, "0.10"], [null, "0.15"]]},
+      "Appliances - Compact": {"mode": "portion", "tiers": [[30000, "0.12"], [null, "0.08"]]},
+      "Appliances - Major": {"mode": "whole", "tiers": [[null, "0.08"]]},
+      "Automotive & Powersports": {"mode": "whole", "tiers": [[null, "0.12"]]},
+      "Baby Products": {"mode": "whole", "tiers": [[1000, "0.08"], [null, "0.15"]]},
+      "Base Power Tools": {"mode": "whole", "tiers": [[null, "0.12"]]},
+      "Beauty, Health and Personal Care": {"mode": "whole", "tiers": [[1000, "0.08"], [null, "0.15"]]},
+      "Books": {"mode": "whole", "tiers": [[null, "0.15"]]},
+      "Camera & Photo": {"mode": "whole", "tiers": [[null, "0.08"]]},
+      "Consumer Electronics": {"mode": "whole", "tiers": [[null, "0.08"]]},
+      "Electronics Accessories": {"mode": "portion", "tiers": [[10000, "0.15"], [null, "0.08"]]},
+      "Grocery": {"mode": "whole", "tiers": [[1500, "0.08"], [null, "0.15"]]},
+      "Home, Kitchen, Decor & Garden": {"mode": "whole", "tiers": [[null, "0.15"]]},
+      "Indoor & Outdoor Furniture": {"mode": "portion", "tiers": [[20000, "0.15"], [null, "0.10"]]},
+      "Industrial & Scientific Supplies": {"mode": "whole", "tiers": [[null, "0.12"]]},
+      "Jewelry and Precious Metals": {"mode": "portion", "tiers": [[25000, "0.20"], [null, "0.05"]]},
+      "Luggage & Travel Accessories": {"mode": "whole", "tiers": [[null, "0.15"]]},
+      "Office Products": {"mode": "whole", "tiers": [[null, "0.15"]]},
+      "Outdoor Power Tools": {"mode": "whole", "tiers": [[50000, "0.15"], [null, "0.08"]]},
+      "Outdoors Products and Sports": {"mode": "whole", "tiers": [[null, "0.15"]]},
+      "Pet Supplies": {"mode": "whole", "tiers": [[null, "0.15"]]},
+      "Plumbing, Heating, Cooling & Ventilation": {"mode": "whole", "tiers": [[null, "0.10"]]},
+      "Tools & Home Improvement": {"mode": "whole", "tiers": [[null, "0.15"]]},
+      "Toys & Games": {"mode": "whole", "tiers": [[null, "0.15"]]},
+      "Watches": {"mode": "portion", "tiers": [[150000, "0.15"], [null, "0.03"]]},
+      "Everything Else": {"mode": "whole", "tiers": [[null, "0.15"]]}
+    }
+  },
+  "fulfillment": {
+    "source": "https://marketplacelearn.walmart.com/guides/Walmart%20Fulfillment%20Services%20(WFS)/WFS%20basics/WFS-fees",
+    "source_dated": "fees effective April 2025, page last updated May 27, 2026",
+    "packaging_lb": "0.25",
+    "dimensional_divisor": "139",
+    "max_standard_lb": 150,
+    "bands": [
+      {"up_to_lb": 1, "base_cents": 345, "per_lb_cents": 0, "over_lb": 0},
+      {"up_to_lb": 2, "base_cents": 495, "per_lb_cents": 0, "over_lb": 0},
+      {"up_to_lb": 3, "base_cents": 545, "per_lb_cents": 0, "over_lb": 0},
+      {"up_to_lb": 20, "base_cents": 575, "per_lb_cents": 40, "over_lb": 4},
+      {"up_to_lb": 30, "base_cents": 1555, "per_lb_cents": 40, "over_lb": 21},
+      {"up_to_lb": 50, "base_cents": 1455, "per_lb_cents": 40, "over_lb": 31},
+      {"up_to_lb": null, "base_cents": 1755, "per_lb_cents": 40, "over_lb": 51}
+    ],
+    "surcharges": {
+      "apparel_category": "Apparel & Accessories",
+      "apparel_cents": 50,
+      "hazmat_cents": 50,
+      "low_price_below_cents": 1000,
+      "low_price_cents": 100
+    }
+  }
+}
