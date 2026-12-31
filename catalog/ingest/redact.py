@@ -62,6 +62,8 @@ def _forms(secret: str) -> set[str]:
     for form in list(out):
         if not form.strip():  # a form that is only whitespace (`+` decoded) would turn every space of a message into a placeholder
             out.discard(form)
+    # decoding can leave almost nothing (`0+` reads as `0 `, `%30` as `0`), and that would be taken out of every number
+    out -= {form for form in (unquote(secret), unquote_plus(secret)) if form != secret and len(form.strip()) < MIN_PIECE}
     if "://" in secret:  # a URL is removed whole: its host and scheme are no secret, and nor are the pieces of its encoded form
         return out
     return out | {piece for form in out for piece in _pieces(form)}

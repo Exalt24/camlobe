@@ -329,6 +329,14 @@ def test_a_secret_that_decodes_to_whitespace_does_not_turn_every_space_of_a_mess
     assert Redactor(["pass+word"]).text("the pass+word failed") == f"the {REDACTED} failed"  # CONTROL: a real secret that holds a plus is still removed
 
 
+@pytest.mark.parametrize("secret", ["0+", "+0", "%30", "%20s"])
+def test_a_secret_that_decodes_to_almost_nothing_does_not_take_digits_and_letters_out_of_a_message(secret):
+    """Found by the property below on 2026-12-31: `0+` form decodes to `0 `, which matched inside "3600 s"."""
+    message = "asked for a wait of 3600 s, longer than the 30 s allowed"
+    assert Redactor([secret]).text(message) == message
+    assert Redactor([secret]).text(f"sent {secret} to it") == f"sent {REDACTED} to it"  # CONTROL: the secret as written is still removed
+
+
 ORDINARY_ERRORS = [
     "InvalidURL: Failed to parse: 'http://127.0.0.1:99999' is not a valid host or port",
     "ConnectionError", "ReadTimeout", "ChunkedEncodingError", "HTTP 500", "HTTP 429 on every one of 4 attempts",
